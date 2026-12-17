@@ -61,8 +61,9 @@
             <span>💰</span>
             <span id="costPillText">฿0.00</span>
           </button>
-          <button onclick="openModal('apiModal')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-[#121217] border border-zinc-700 hover:border-zinc-500 text-zinc-200 transition">
+          <button onclick="openModal('apiModal')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium bg-[#121217] border border-zinc-700 hover:border-zinc-500 text-zinc-200 transition" title="ตั้งค่า & สำรองข้อมูล (Settings & Backup)">
             <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>⚙️</span>
             <span id="apiPillText">API Key</span>
           </button>
           <button onclick="openModal('exportModal')" class="px-2.5 py-1.5 rounded-full bg-[#121217] border border-zinc-800 hover:border-zinc-600 text-zinc-300 text-xs" title="Export">
@@ -119,10 +120,26 @@
       <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto sm:hidden"></div>
       <div class="flex items-start justify-between gap-2">
         <div>
-          <h2 class="text-base font-semibold text-white" data-th="🔑 ตั้งค่า Google Gemini API (BYOK)" data-en="🔑 Google Gemini API Settings (BYOK)">🔑 ตั้งค่า Google Gemini API (BYOK)</h2>
-          <p class="text-xs text-zinc-400" data-th="เก็บคีย์ไว้ในเครื่องคุณเท่านั้น และดึงรุ่นที่ใช้ได้อัตโนมัติในเบื้องหลัง" data-en="Stored locally on your device only. Auto-fetches active models in the background.">เก็บคีย์ไว้ในเครื่องคุณเท่านั้น และดึงรุ่นที่ใช้ได้อัตโนมัติในเบื้องหลัง</p>
+          <h2 class="text-base font-semibold text-white" data-th="⚙️ ตั้งค่า & สำรองข้อมูล (Settings)" data-en="⚙️ Settings & Backup (BYOK)">⚙️ ตั้งค่า & สำรองข้อมูล (Settings)</h2>
+          <p class="text-xs text-zinc-400" data-th="สำรอง/ย้ายโปรเจกต์ข้ามเบราว์เซอร์ และตั้งค่า Gemini API ในเครื่องคุณ" data-en="Backup or transfer projects across browsers & configure your local Gemini API">สำรอง/ย้ายโปรเจกต์ข้ามเบราว์เซอร์ และตั้งค่า Gemini API ในเครื่องคุณ</p>
         </div>
         <button onclick="closeModal('apiModal')" class="p-1.5 rounded-full bg-zinc-800 text-zinc-300">✕</button>
+      </div>
+
+      <!-- Quick JSON Backup & Restore (Top of Settings) -->
+      <div class="p-3 rounded-2xl bg-sky-950/25 border border-sky-400/35 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-semibold text-sky-200" data-th="💾 สำรอง / ย้ายเครื่องด้วยไฟล์ .json" data-en="💾 JSON Backup & Cross-Browser Transfer">💾 สำรอง / ย้ายเครื่องด้วยไฟล์ .json</div>
+        </div>
+        <div class="text-[11px] text-zinc-400 leading-snug" data-th="รวมบท ตัวละคร ฉาก 360° และภาพทั้งหมดไว้ในไฟล์เดียว — นำเข้าแล้วไม่ลบหรือทับโปรเจกต์เดิม" data-en="Bundles script, characters, 360° scenes & all generated images. Importing keeps existing projects safe.">รวมบท ตัวละคร ฉาก 360° และภาพทั้งหมดไว้ในไฟล์เดียว — นำเข้าแล้วไม่ลบหรือทับโปรเจกต์เดิม</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
+          <button type="button" onclick="downloadProjectJson()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-semibold text-[11px] text-center transition" data-th="💾 สร้างไฟล์ .json (เรื่องนี้)" data-en="💾 Export This Project (.json)">💾 สร้างไฟล์ .json (เรื่องนี้)</button>
+          <button type="button" onclick="downloadAllProjectsJson()" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-sky-400/40 text-sky-200 font-semibold text-[11px] text-center transition" data-th="📦 สำรองทุกโปรเจกต์ (.json)" data-en="📦 Backup All Projects (.json)">📦 สำรองทุกโปรเจกต์ (.json)</button>
+        </div>
+        <label class="block w-full px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-medium text-[11px] text-center cursor-pointer transition">
+          <span data-th="📂 นำเข้าไฟล์สำรอง (.json)" data-en="📂 Import Backup File (.json)">📂 นำเข้าไฟล์สำรอง (.json)</span>
+          <input type="file" accept="application/json" class="hidden" onchange="importProjectJson(event)" />
+        </label>
       </div>
 
       <div class="space-y-1.5 text-xs">
@@ -268,9 +285,13 @@
           <div class="font-semibold text-white" data-th="📄 พิมพ์ / บันทึกเป็น Storyboard PDF" data-en="📄 Print / Save Storyboard PDF">📄 พิมพ์ / บันทึกเป็น Storyboard PDF</div>
           <div class="text-zinc-400" data-th="จัดหน้าภาพพร้อมคำบรรยายอัตโนมัติ" data-en="Auto-formatted storyboard sheets with captions">จัดหน้าภาพพร้อมคำบรรยายอัตโนมัติ</div>
         </button>
-        <button onclick="downloadProjectJson()" class="w-full p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-zinc-600 text-left">
-          <div class="font-semibold text-white" data-th="💾 ดาวน์โหลดไฟล์สำรอง (.json)" data-en="💾 Download Project Backup (.json)">💾 ดาวน์โหลดไฟล์สำรอง (.json)</div>
-          <div class="text-zinc-400" data-th="เก็บไว้เปิดต่อในมือถือหรือเครื่องอื่น" data-en="Transfer or restore your project on another device">เก็บไว้เปิดต่อในมือถือหรือเครื่องอื่น</div>
+        <button onclick="downloadProjectJson()" class="w-full p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-sky-500/50 text-left">
+          <div class="font-semibold text-white" data-th="💾 สร้างไฟล์สำรองโปรเจกต์นี้ (.json)" data-en="💾 Export Active Project Backup (.json)">💾 สร้างไฟล์สำรองโปรเจกต์นี้ (.json)</div>
+          <div class="text-zinc-400" data-th="รวมบท ตัวละคร ฉาก 360° และภาพทั้งหมดของโปรเจกต์ที่เปิดอยู่" data-en="Includes script, characters, 360° scenes, and all images for this project">รวมบท ตัวละคร ฉาก 360° และภาพทั้งหมดของโปรเจกต์ที่เปิดอยู่</div>
+        </button>
+        <button onclick="downloadAllProjectsJson()" class="w-full p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-sky-500/50 text-left">
+          <div class="font-semibold text-white" data-th="📦 สำรองทุกโปรเจกต์รวม 1 ไฟล์ (.json)" data-en="📦 Export All Projects Bundle (.json)">📦 สำรองทุกโปรเจกต์รวม 1 ไฟล์ (.json)</div>
+          <div class="text-zinc-400" data-th="รวมทุกโปรเจกต์และภาพทั้งหมดในเบราว์เซอร์นี้เป็นไฟล์เดียว" data-en="Export every project and image in this browser into one JSON bundle">รวมทุกโปรเจกต์และภาพทั้งหมดในเบราว์เซอร์นี้เป็นไฟล์เดียว</div>
         </button>
         <label class="block w-full p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-zinc-600 text-left cursor-pointer">
           <div class="font-semibold text-white" data-th="📂 นำเข้าโปรเจกต์ (.json)" data-en="📂 Import Project (.json)">📂 นำเข้าโปรเจกต์ (.json)</div>
@@ -484,8 +505,8 @@
     </div>
     <div class="flex-1 flex flex-col items-center justify-center px-4 py-5 max-w-2xl mx-auto w-full space-y-4">
       <div id="animaticStage" class="w-full rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 flex items-center justify-center aspect-video"></div>
-      <div class="w-full rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 text-center space-y-1">
-        <div id="animaticMeta" class="text-xs text-sky-400 font-mono"></div>
+      <div class="w-full rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 text-center">
+        <div id="animaticMeta" class="hidden text-xs text-sky-400 font-mono"></div>
         <div id="animaticSub" class="text-sm text-white font-medium"></div>
       </div>
       <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
@@ -2109,7 +2130,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
               <p class="text-[11px] text-zinc-300/90">${tr('จัดท่าหุ่น 3D + ฉาก 360° พร้อมเช็กคำสั่ง AI ในที่เดียว', '3D Mannequin Pose, 360° Studio & Gemini Frame Generator')}</p>
             </div>
             <button type="button" onclick="openModal('apiModal')" class="shrink-0 px-2.5 py-1.5 rounded-2xl bg-black/50 hover:bg-black/75 border ${settings.apiKey ? 'border-emerald-400/50 text-emerald-300' : 'border-amber-400/60 text-amber-200'} text-[11px] font-medium transition">
-              ${settings.apiKey ? '🟢 Gemini OK' : '🔑 ใส่ API Key'}
+              ⚙️ ${settings.apiKey ? 'ตั้งค่า • Gemini OK' : 'ตั้งค่า • ใส่ API Key'}
             </button>
           </div>
         </div>
@@ -2127,6 +2148,26 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             <div class="text-sm font-semibold text-white max-w-full truncate px-1">${tr('เปิดโปรเจกต์ล่าสุด', 'Continue Project')}</div>
             <div class="text-[10px] text-zinc-400 max-w-full truncate px-1">${esc(activeProj.title)}</div>
           </button>
+        </div>
+
+        <!-- Direct JSON Backup & Transfer Bar on Home Screen -->
+        <div class="p-3 rounded-2xl bg-[#121217] border border-zinc-800/90 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-semibold text-zinc-200">${tr('💾 สำรองไฟล์ .json (ย้ายเครื่อง / เก็บลงเครื่อง)', '💾 JSON Backup & Cross-Browser Transfer')}</div>
+            <button type="button" onclick="openModal('apiModal')" class="text-[10px] text-sky-300 hover:text-sky-200 underline shrink-0">${tr('ไปที่ ⚙️ Settings', 'Open ⚙️ Settings')}</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="downloadProjectJson()" class="px-2.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 text-[11px] font-semibold text-center transition">
+              💾 ${tr('สร้าง .json เรื่องนี้', 'Export 1 JSON')}
+            </button>
+            <button type="button" onclick="downloadAllProjectsJson()" class="px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] font-semibold text-center transition">
+              📦 ${tr(`รวมทุกเรื่อง (${projects.length})`, `All (${projects.length})`)}
+            </button>
+            <label class="px-2.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] font-semibold text-center cursor-pointer transition">
+              📂 ${tr('นำเข้า .json', 'Import .json')}
+              <input type="file" accept="application/json" class="hidden" onchange="importProjectJson(event)" />
+            </label>
+          </div>
         </div>
 
         <!-- CapCut-style Horizontal Project Thumbnail Strip -->
@@ -9518,32 +9559,82 @@ Return ONLY valid JSON:
 
     function downloadProjectJson() {
       const p = getActiveProject();
-      const blob = new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' });
+      const payload = { ...sanitizeProjectForStorage(p), updatedAt: p.updatedAt || Date.now() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const u = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = u; a.download = `${p.title.replace(/[^\w\u0E00-\u0E7F-]+/g,'_') || 'storyboard'}.json`; a.click();
-      URL.revokeObjectURL(u);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `${(p.title || 'storyboard').replace(/[^\w\u0E00-\u0E7F-]+/g, '_') || 'storyboard'}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
       closeModal('exportModal');
-      showToast('💾 ดาวน์โหลดไฟล์สำรองแล้ว');
+      closeModal('apiModal');
+      showToast(`💾 สร้างไฟล์ .json "${p.title}" ลงโฟลเดอร์ Downloads แล้ว`);
+    }
+
+    function downloadAllProjectsJson() {
+      if (!projects || !projects.length) {
+        showToast('ยังไม่มีโปรเจกต์ให้สำรอง');
+        return;
+      }
+      const bundle = {
+        format: 'flow-storyboard-bundle-v1',
+        exportedAt: new Date().toISOString(),
+        projectCount: projects.length,
+        projects: projects.map(p => ({ ...sanitizeProjectForStorage(p), updatedAt: p.updatedAt || Date.now() }))
+      };
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `FlowStoryboard_AllProjects_${projects.length}_${dateStr}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+      closeModal('exportModal');
+      closeModal('apiModal');
+      showToast(`📦 สำรองทุกโปรเจกต์ (${projects.length} เรื่อง) เป็นไฟล์ .json เดียวแล้ว`);
     }
 
     function importProjectJson(ev) {
       const f = ev.target.files?.[0];
+      ev.target.value = '';
       if (!f) return;
       const r = new FileReader();
       r.onload = async () => {
         try {
           const parsed = JSON.parse(r.result);
-          if (!parsed.title || !Array.isArray(parsed.shots)) throw new Error();
-          parsed.id = 'proj-' + Date.now();
-          await dbPutProject(parsed);
-          projects.unshift(parsed);
+          const rawList = Array.isArray(parsed?.projects)
+            ? parsed.projects
+            : (Array.isArray(parsed) ? parsed : [parsed]);
+          const validList = rawList.filter(item => item && typeof item === 'object' && Array.isArray(item.shots));
+          if (!validList.length) throw new Error('Invalid JSON structure');
+          const baseTs = Date.now();
+          let firstId = null;
+          let firstShotsLen = 0;
+          for (let i = 0; i < validList.length; i++) {
+            const projObj = { ...validList[i] };
+            projObj.title = projObj.title || `โปรเจกต์นำเข้า ${i + 1}`;
+            projObj.id = `proj-${baseTs}-${i}-${Math.random().toString(36).slice(2, 6)}`;
+            await dbPutProject(projObj);
+            projects.unshift(projObj);
+            if (i === 0) {
+              firstId = projObj.id;
+              firstShotsLen = projObj.shots.length;
+            }
+          }
           resetTransientProjectRuntimeState();
-          activeProjectId = parsed.id;
-          step = parsed.shots.length ? 'storyboard' : 'script';
+          activeProjectId = firstId;
+          step = firstShotsLen ? 'storyboard' : 'script';
           closeModal('exportModal');
+          closeModal('apiModal');
           render();
-          showToast('📂 นำเข้าโปรเจกต์แล้ว');
-        } catch { showToast('ไฟล์ JSON ไม่ถูกต้อง'); }
+          showToast(validList.length > 1
+            ? `📂 นำเข้า ${validList.length} โปรเจกต์แล้ว (ของเดิมยังอยู่ครบ)`
+            : '📂 นำเข้าโปรเจกต์แล้ว (ของเดิมยังอยู่ครบ)');
+        } catch {
+          showToast('ไฟล์ JSON ไม่ถูกต้อง');
+        }
       };
       r.readAsText(f);
     }
@@ -9558,8 +9649,11 @@ Return ONLY valid JSON:
       const p = getActiveProject();
       const s = p.shots[animIdx] || p.shots[0];
       document.getElementById('animaticStage').innerHTML = s.imageDataUrl ? `<img src="${s.imageDataUrl}" class="w-full h-full object-cover" />` : `<div class="text-xs text-zinc-500">ช็อต ${esc(formatShotCode(s))} ยังไม่มีภาพ</div>`;
-      document.getElementById('animaticMeta').textContent = `${formatShotCode(s)} (${animIdx + 1}/${p.shots.length}) • ${getShotAutoCamLabel(s)} • ${s.duration}`;
-      document.getElementById('animaticSub').textContent = s.dialogue || s.prompt || '(ไม่มีคำบรรยาย)';
+      const metaEl = document.getElementById('animaticMeta');
+      if (metaEl) metaEl.textContent = '';
+      const dlgOnly = (s.dialogue || '').trim();
+      const cleanSubFallback = (s.prompt || '').replace(/\[(?:กล้อง\/ท่า 3D|3D Pose & Cam):[^\]]*\]\s*/gi, '').trim();
+      document.getElementById('animaticSub').textContent = dlgOnly || cleanSubFallback || '(ไม่มีคำบรรยาย)';
       document.getElementById('animaticBar').style.width = (((animIdx + 1) / p.shots.length) * 100) + '%';
     }
     function playAnimatic() {
