@@ -190,6 +190,16 @@
       </div>
 
       <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2 text-xs">
+        <label class="text-zinc-200 font-medium block" data-th="🎙️ ระบบเสียงพากย์พรีวิวเริ่มต้น (Preview Voice Engine)" data-en="🎙️ Default Preview Voice Engine">🎙️ ระบบเสียงพากย์พรีวิวเริ่มต้น (Preview Voice Engine)</label>
+        <select id="voiceEngineSelect" class="w-full bg-[#09090c] border border-zinc-800 rounded-xl px-3 py-2 text-zinc-200">
+          <option value="browser">🌐 เสียงในเครื่อง / เบราว์เซอร์ (Browser TTS — ฟรี 0฿)</option>
+          <option value="gemini">✨ Google Gemini TTS (AI เสียงไทยสมจริง • ใช้ API Key เดิม)</option>
+        </select>
+        <input id="geminiTtsModelInput" type="text" placeholder="gemini-2.5-flash-preview-tts" class="w-full bg-[#09090c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-sky-400" />
+        <p class="text-[11px] text-zinc-400 leading-snug" data-th="สามารถเลือกแยกเฉพาะตัวละครได้ในหน้า 2. Assets (ระบบแคชเสียงที่เจนแล้วไว้ในช็อต เล่นซ้ำฟรี)" data-en="Can also be toggled per character in 2. Assets. Generated clips are cached per shot for free replay.">สามารถเลือกแยกเฉพาะตัวละครได้ในหน้า 2. Assets (ระบบแคชเสียงที่เจนแล้วไว้ในช็อต เล่นซ้ำฟรี)</p>
+      </div>
+
+      <div class="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 space-y-2 text-xs">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="text-zinc-200 font-medium" data-th="📁 โฟลเดอร์เก็บภาพในเครื่อง" data-en="📁 Local Save Folder">📁 โฟลเดอร์เก็บภาพในเครื่อง</div>
@@ -612,7 +622,8 @@
         <span class="text-xs font-semibold text-zinc-200">▶ Animatic Preview</span>
         <span id="animaticDurationBadge" class="text-[11px] font-mono text-zinc-400 truncate"></span>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="animVoiceEngineBtn" onclick="cycleAnimaticVoiceEngine()" class="px-2.5 py-1 rounded-full bg-zinc-800 border border-zinc-700 text-xs text-zinc-200 font-medium">🎙️ ตาม Assets</button>
         <button type="button" id="animSoundToggleBtn" onclick="toggleAnimaticSound()" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs text-emerald-200 font-medium">🔊 เสียง: เปิด</button>
         <button onclick="closeAnimatic()" class="px-3 py-1 rounded-full bg-zinc-800 text-xs text-white shrink-0">ปิด</button>
       </div>
@@ -858,7 +869,13 @@
         usage.estimatedUsd += baseImgUsd + (inTok * inputRate) + (thoughtTok * thoughtRate);
       } else {
         usage.textCalls += 1;
-        usage.estimatedUsd += (inTok * 0.00000015) + ((outTok + thoughtTok) * 0.0000006);
+        const isTtsModel = (modelId || '').toLowerCase().includes('-tts');
+        if (isTtsModel) {
+          // Gemini TTS pricing: $0.50 / 1M input text tokens, $10.00 / 1M output audio tokens
+          usage.estimatedUsd += (inTok * 0.0000005) + ((outTok + thoughtTok) * 0.000010);
+        } else {
+          usage.estimatedUsd += (inTok * 0.00000015) + ((outTok + thoughtTok) * 0.0000006);
+        }
       }
       persistUsage();
     }
@@ -1504,12 +1521,14 @@
           imageSize: '1K',
           customTextModel: '',
           customImageModel: '',
+          voiceEngine: 'browser',
+          geminiTtsModel: 'gemini-2.5-flash-preview-tts',
           ...saved,
           lang: resolvedLang,
           langSource
         };
       } catch {
-        return { apiKey: '', lang: autoLang, langSource: 'auto', endpointMode: 'auto', detectedEndpoint: 'aistudio', textModel: 'gemini-3.6-flash', imageModel: 'gemini-nano-banana-3', imageSize: '1K', customTextModel: '', customImageModel: '' };
+        return { apiKey: '', lang: autoLang, langSource: 'auto', endpointMode: 'auto', detectedEndpoint: 'aistudio', textModel: 'gemini-3.6-flash', imageModel: 'gemini-nano-banana-3', imageSize: '1K', customTextModel: '', customImageModel: '', voiceEngine: 'browser', geminiTtsModel: 'gemini-2.5-flash-preview-tts' };
       }
     }
 
@@ -5196,11 +5215,28 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
         </select>`;
     }
 
+    function setStickyImageModel(targetObj, modelId) {
+      if (modelId) {
+        settings.imageModel = modelId;
+        settings.customImageModel = '';
+        persistSettings();
+        try { renderApiModelLists(); } catch {}
+        if (targetObj) targetObj.modelOverride = '';
+        showToast(tr(`🤖 จำโมเดล "${modelId}" เป็นค่าหลักล่าสุดแล้ว (ช็อต/การ์ดถัดไปจะใช้รุ่นนี้)`, `🤖 Default model set to "${modelId}"`));
+      } else if (targetObj) {
+        targetObj.modelOverride = '';
+      }
+    }
+
     function setAssetModel(kind, id, modelId) {
       const p = getActiveProject();
       const list = kind === 'character' ? p.characters : kind === 'prop' ? (p.props || []) : p.locations;
       const item = list.find(x => x.id === id);
-      if (item) { item.modelOverride = modelId; dbPutProject(p); }
+      if (item) {
+        setStickyImageModel(item, modelId);
+        dbPutProject(p);
+        render();
+      }
     }
 
     function renderAssets(proj) {
@@ -5933,6 +5969,186 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       elder: { labelTh: '👴 อาวุโส (ช้า หนักแน่น)', labelEn: '👴 Elder (Calm)', pitch: 0.74, rate: 0.86 }
     };
 
+    const GEMINI_TTS_VOICES = [
+      { id: 'Puck', labelTh: '👨 Puck — ชาย สดใส/คล่องแคล่ว', labelEn: '👨 Puck — Male, Upbeat & Lively' },
+      { id: 'Orus', labelTh: '👨 Orus — ชาย นุ่มสุขุม ชัดเจน', labelEn: '👨 Orus — Male, Calm & Firm' },
+      { id: 'Charon', labelTh: '🧔 Charon — ชาย ทุ้มลึก จริงจัง', labelEn: '🧔 Charon — Male, Deep & Informative' },
+      { id: 'Fenrir', labelTh: '🧔 Fenrir — ชาย เข้ม ทรงพลัง', labelEn: '🧔 Fenrir — Male, Energetic & Strong' },
+      { id: 'Kore', labelTh: '👩 Kore — หญิง คมชัด มั่นใจ', labelEn: '👩 Kore — Female, Strong & Firm' },
+      { id: 'Zephyr', labelTh: '👩 Zephyr — หญิง ใส สบายๆ', labelEn: '👩 Zephyr — Female, Bright & Clear' },
+      { id: 'Aoede', labelTh: '👩 Aoede — หญิง อบอุ่น เล่าเรื่อง', labelEn: '👩 Aoede — Female, Warm & Breezy' },
+      { id: 'Leda', labelTh: '👧 Leda — หญิง/วัยรุ่น สดใสมีชีวิตชีวา', labelEn: '👧 Leda — Female, Youthful & Energetic' },
+      { id: 'Umbriel', labelTh: '👴 Umbriel — อาวุโส ทุ้มสุขุม', labelEn: '👴 Umbriel — Elder, Calm & Deep' },
+      { id: 'Gacrux', labelTh: '👵 Gacrux — ผู้ใหญ่ นุ่มนวล อบอุ่น', labelEn: '👵 Gacrux — Mature, Gentle & Warm' }
+    ];
+
+    const _geminiSampleAudioCache = {};
+    let _testingVoiceCharId = '';
+    let _activeSampleAudio = null;
+
+    function resolveCharacterVoiceEngine(charObj) {
+      if (charObj?.voiceEngine === 'gemini' || charObj?.voiceEngine === 'browser') return charObj.voiceEngine;
+      return settings.voiceEngine === 'gemini' ? 'gemini' : 'browser';
+    }
+
+    function resolveGeminiVoiceForChar(charObj) {
+      if (charObj?.geminiVoice && GEMINI_TTS_VOICES.some(v => v.id === charObj.geminiVoice)) {
+        return charObj.geminiVoice;
+      }
+      const preset = charObj?.voicePreset || 'auto';
+      if (preset === 'deep_male') return 'Charon';
+      if (preset === 'male') return 'Orus';
+      if (preset === 'female') return 'Kore';
+      if (preset === 'child_bot') return 'Leda';
+      if (preset === 'elder') return 'Umbriel';
+      const meta = `${charObj?.name || ''} ${charObj?.role || ''} ${charObj?.description || ''}`.toLowerCase();
+      if (/(หญิง|สาว|แม่|ป้า|ยาย|นาง|female|woman|girl|lady|mother|sister)/i.test(meta)) return 'Kore';
+      if (/(เด็ก|หนู|จิ๋ว|หุ่น|child|kid|boy|bot|robot)/i.test(meta)) return 'Puck';
+      if (/(แก่|ชรา|อาวุโส|ปู่|ตา|ลุง|elder|old)/i.test(meta)) return 'Umbriel';
+      if (/(ชาย|หนุ่ม|พ่อ|นาย|นักสืบ|male|man|guy|detective|father)/i.test(meta)) return 'Orus';
+      return 'Zephyr';
+    }
+
+    function stopSampleVoiceAudio() {
+      if (_activeSampleAudio) {
+        try {
+          _activeSampleAudio.onended = null;
+          _activeSampleAudio.onerror = null;
+          _activeSampleAudio.pause();
+          _activeSampleAudio.currentTime = 0;
+        } catch {}
+        _activeSampleAudio = null;
+      }
+    }
+
+    function uint8ArrayToBase64(bytes) {
+      const chunkSize = 0x8000;
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(bin);
+    }
+
+    function pcmBase64ToWavDataUrl(base64Data, mimeType = 'audio/L16;codec=pcm;rate=24000') {
+      const mt = String(mimeType || '').toLowerCase();
+      if (mt.includes('wav') || mt.includes('mpeg') || mt.includes('mp3') || mt.includes('ogg')) {
+        return `data:${mt.split(';')[0]};base64,${base64Data}`;
+      }
+      const rateMatch = mt.match(/rate=(\d+)/);
+      const chMatch = mt.match(/channels=(\d+)/);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+      const numChannels = chMatch ? Number(chMatch[1]) || 1 : 1;
+      const bitsPerSample = mt.includes('l8') ? 8 : 16;
+
+      const rawStr = atob(base64Data);
+      const dataSize = rawStr.length;
+      const buf = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buf);
+      const writeAscii = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+      const blockAlign = (numChannels * bitsPerSample) / 8;
+
+      writeAscii(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeAscii(8, 'WAVE');
+      writeAscii(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeAscii(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const outBytes = new Uint8Array(buf);
+      for (let i = 0; i < dataSize; i++) outBytes[44 + i] = rawStr.charCodeAt(i);
+      return 'data:audio/wav;base64,' + uint8ArrayToBase64(outBytes);
+    }
+
+    async function generateGeminiTtsAudio(text, voiceName = 'Zephyr', externalSignal = null) {
+      const key = settings.apiKey.trim();
+      if (!key) throw new Error('MISSING_API_KEY');
+      const ttsModel = (settings.geminiTtsModel || 'gemini-2.5-flash-preview-tts').trim() || 'gemini-2.5-flash-preview-tts';
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: String(text || '').trim() }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName }
+            }
+          }
+        }
+      };
+
+      const ctrl = new AbortController();
+      const timeoutId = setTimeout(() => ctrl.abort(), 45000);
+      const onExtAbort = () => ctrl.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) { clearTimeout(timeoutId); throw new DOMException('Aborted', 'AbortError'); }
+        externalSignal.addEventListener('abort', onExtAbort, { once: true });
+      }
+
+      try {
+        const useVertex = settings.detectedEndpoint === 'vertex-express';
+        const primaryUrl = useVertex
+          ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(ttsModel)}:generateContent`
+          : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent`;
+
+        let res = await fetch(primaryUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+
+        if (useVertex && (res.status === 401 || res.status === 403 || res.status === 404)) {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify(body),
+            signal: ctrl.signal
+          });
+        } else if (!useVertex && key.startsWith('AQ.') && (res.status === 401 || res.status === 403)) {
+          res = await fetch(`https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(ttsModel)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify(body),
+            signal: ctrl.signal
+          });
+        }
+
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(json?.error?.message || `Gemini TTS HTTP ${res.status}`);
+        }
+        recordApiUsage(json, false, ttsModel);
+        let inlineAudio = null;
+        for (const cand of (json?.candidates || [])) {
+          for (const part of (cand?.content?.parts || [])) {
+            if (part?.inlineData?.data) { inlineAudio = part.inlineData; break; }
+          }
+          if (inlineAudio) break;
+        }
+        if (!inlineAudio?.data) {
+          throw new Error(tr('Gemini ไม่ได้ส่งข้อมูลเสียงกลับมา', 'Gemini returned no audio data'));
+        }
+        return {
+          wavDataUrl: pcmBase64ToWavDataUrl(inlineAudio.data, inlineAudio.mimeType),
+          voiceName,
+          ttsModel
+        };
+      } finally {
+        clearTimeout(timeoutId);
+        if (externalSignal) externalSignal.removeEventListener('abort', onExtAbort);
+      }
+    }
+
     function getAvailableSpeechVoices() {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
       try {
@@ -5958,8 +6174,11 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
     }
 
     function renderCharacterVoiceControls(c) {
+      const engine = resolveCharacterVoiceEngine(c);
+      const isGemini = engine === 'gemini';
       const presetKey = VOICE_TONE_PRESETS[c.voicePreset] ? c.voicePreset : 'auto';
       const voices = getAvailableSpeechVoices();
+      const hasThaiVoice = voices.some(v => (v.lang || '').toLowerCase().startsWith('th'));
       const voiceOpts = [
         `<option value="">${tr('🌐 เสียงเครื่องอัตโนมัติ (Auto)', '🌐 System Auto Voice')}</option>`,
         ...voices.map(v => `<option value="${esc(v.name)}" ${c.voiceName === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`)
@@ -5967,17 +6186,55 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       const presetOpts = Object.entries(VOICE_TONE_PRESETS).map(([k, info]) =>
         `<option value="${k}" ${presetKey === k ? 'selected' : ''}>${tr(info.labelTh, info.labelEn)}</option>`
       ).join('');
+      const autoGeminiVoice = resolveGeminiVoiceForChar({ ...c, geminiVoice: '' });
+      const geminiVoiceOpts = [
+        `<option value="">${tr(`🤖 อัตโนมัติ (แนะนำ: ${autoGeminiVoice})`, `🤖 Auto (Suggested: ${autoGeminiVoice})`)}</option>`,
+        ...GEMINI_TTS_VOICES.map(v => `<option value="${v.id}" ${c.geminiVoice === v.id ? 'selected' : ''}>${tr(v.labelTh, v.labelEn)}</option>`)
+      ].join('');
+      const isTesting = _testingVoiceCharId === c.id;
       return `
-        <div class="p-2.5 rounded-xl bg-[#09090c] border border-zinc-800/90 space-y-1.5 text-[11px]">
+        <div class="p-2.5 rounded-xl bg-[#09090c] border border-zinc-800/90 space-y-2 text-[11px]">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-zinc-300 font-medium">🎙️ ${tr('เสียงพากย์พรีวิว (ฟรี 0฿)', 'Preview Voice (Free)')}</span>
-            <button type="button" onclick="testCharacterVoice('${c.id}')" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-medium transition">🔊 ${tr('ทดลองฟัง', 'Test Voice')}</button>
+            <span class="text-zinc-300 font-medium">🎙️ ${tr('เสียงพากย์พรีวิว', 'Preview Voice')}</span>
+            <button type="button" ${isTesting ? 'disabled' : ''} onclick="testCharacterVoice('${c.id}')" class="px-2.5 py-0.5 rounded-full ${isGemini ? 'bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/50 text-violet-200' : 'bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200'} font-medium transition disabled:opacity-60">
+              ${isTesting ? tr('⏳ กำลังสร้างเสียง...', '⏳ Generating...') : `🔊 ${tr('ทดลองฟัง', 'Test Voice')}`}
+            </button>
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <select onchange="setCharacterVoiceField('${c.id}','voicePreset',this.value)" class="w-full bg-[#121217] border border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-zinc-200 focus:outline-none focus:border-sky-400">${presetOpts}</select>
-            <select onchange="setCharacterVoiceField('${c.id}','voiceName',this.value)" class="w-full bg-[#121217] border border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-zinc-200 truncate focus:outline-none focus:border-sky-400">${voiceOpts}</select>
+            <button type="button" onclick="setCharacterVoiceEngine('${c.id}','browser')" class="px-2 py-1 rounded-lg border text-left font-medium transition flex items-center gap-1.5 ${!isGemini ? 'bg-sky-500/15 border-sky-400/70 text-sky-200' : 'bg-[#121217] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">
+              <span>${!isGemini ? '☑️' : '⬜'}</span>
+              <span class="truncate">${tr('🌐 ในเครื่อง (ฟรี 0฿)', '🌐 Device (Free)')}</span>
+            </button>
+            <button type="button" onclick="setCharacterVoiceEngine('${c.id}','gemini')" class="px-2 py-1 rounded-lg border text-left font-medium transition flex items-center gap-1.5 ${isGemini ? 'bg-violet-500/20 border-violet-400/75 text-violet-200' : 'bg-[#121217] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">
+              <span>${isGemini ? '☑️' : '⬜'}</span>
+              <span class="truncate">${tr('✨ Google Gemini AI', '✨ Google Gemini AI')}</span>
+            </button>
           </div>
+          ${isGemini ? `
+            <div class="space-y-1">
+              <select onchange="setCharacterVoiceField('${c.id}','geminiVoice',this.value)" class="w-full bg-[#121217] border border-violet-500/35 rounded-lg px-2 py-1 text-[11px] text-zinc-100 focus:outline-none focus:border-violet-400">${geminiVoiceOpts}</select>
+              <div class="text-[10px] text-emerald-300/90 leading-snug">✨ ${tr(`เสียง AI ไทยสมจริง (${settings.geminiTtsModel || 'gemini-2.5-flash-preview-tts'}) — แคชเสียงแต่ละช็อตไว้เล่นซ้ำฟรี`, `Natural Thai AI voice (${settings.geminiTtsModel || 'gemini-2.5-flash-preview-tts'}) — cached per shot`)}</div>
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 gap-1.5">
+              <select onchange="setCharacterVoiceField('${c.id}','voicePreset',this.value)" class="w-full bg-[#121217] border border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-zinc-200 focus:outline-none focus:border-sky-400">${presetOpts}</select>
+              <select onchange="setCharacterVoiceField('${c.id}','voiceName',this.value)" class="w-full bg-[#121217] border border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-zinc-200 truncate focus:outline-none focus:border-sky-400">${voiceOpts}</select>
+            </div>
+            ${(!hasThaiVoice && !isEn()) ? `<div class="text-[10px] text-amber-300/90 leading-snug flex flex-wrap items-center justify-between gap-1"><span>⚠️ เบราว์เซอร์นี้มีเฉพาะเสียงอังกฤษ — กด <strong>✨ Google Gemini AI</strong> ด้านบนเพื่อพูดไทยได้เลยครับ</span></div>` : ''}
+          `}
         </div>`;
+    }
+
+    function setCharacterVoiceEngine(charId, engine) {
+      const p = getActiveProject();
+      const c = (p.characters || []).find(x => x.id === charId);
+      if (!c) return;
+      c.voiceEngine = engine === 'gemini' ? 'gemini' : 'browser';
+      dbPutProject(p);
+      render();
+      showToast(c.voiceEngine === 'gemini'
+        ? tr(`✨ เลือกใช้เสียง Google Gemini สำหรับ "${c.name}" แล้ว`, `✨ Gemini TTS selected for "${c.name}"`)
+        : tr(`🌐 เลือกใช้เสียงในเครื่องสำหรับ "${c.name}" แล้ว`, `🌐 Device voice selected for "${c.name}"`));
     }
 
     function setCharacterVoiceField(charId, field, value) {
@@ -5986,6 +6243,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       if (!c) return;
       c[field] = value;
       dbPutProject(p);
+      if (field === 'geminiVoice') render();
     }
 
     function buildSpeechUtteranceForChar(text, charObj, fallbackLang) {
@@ -6002,27 +6260,102 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       } else if (voices.length) {
         const langBase = targetLang.split('-')[0].toLowerCase();
         const autoVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith(langBase));
-        if (autoVoice) u.voice = autoVoice;
+        if (autoVoice) { u.voice = autoVoice; u.lang = autoVoice.lang || targetLang; }
       }
       return u;
     }
 
-    function testCharacterVoice(charId) {
+    let _ttsSpeakTimer = null;
+    function speakUtteranceCleanly(u) {
+      if (!('speechSynthesis' in window) || !u) return;
+      clearTimeout(_ttsSpeakTimer);
+      try {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+      } catch {}
+      _ttsSpeakTimer = setTimeout(() => {
+        try {
+          window.speechSynthesis.speak(u);
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        } catch {}
+      }, 60);
+    }
+
+    async function testCharacterVoice(charId) {
+      const p = getActiveProject();
+      const c = (p.characters || []).find(x => x.id === charId);
+      if (!c) return;
+      const engine = resolveCharacterVoiceEngine(c);
+      const cleanName = (c.name || '').replace(/\s*\([^)]*\)/g, '').trim() || c.name;
+
+      if (engine === 'gemini') {
+        if (!requireKey()) return;
+        const voiceName = resolveGeminiVoiceForChar(c);
+        const sampleText = isEn()
+          ? `Hi, I am ${cleanName}.`
+          : `สวัสดีครับ นี่คือเสียง${cleanName}ครับ`;
+        const cacheKey = `${settings.geminiTtsModel || 'gemini-2.5-flash-preview-tts'}|${voiceName}|${sampleText}`;
+        stopSampleVoiceAudio();
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch {}
+        }
+        try {
+          let wavUrl = (c.geminiSampleDataUrl && c.geminiSampleKey === cacheKey)
+            ? c.geminiSampleDataUrl
+            : _geminiSampleAudioCache[cacheKey];
+          if (!wavUrl) {
+            _testingVoiceCharId = c.id;
+            render();
+            const res = await generateGeminiTtsAudio(sampleText, voiceName);
+            wavUrl = res.wavDataUrl;
+            const keys = Object.keys(_geminiSampleAudioCache);
+            if (keys.length >= 20) delete _geminiSampleAudioCache[keys[0]];
+            _geminiSampleAudioCache[cacheKey] = wavUrl;
+            c.geminiSampleDataUrl = wavUrl;
+            c.geminiSampleKey = cacheKey;
+            dbPutProject(p).catch(() => {});
+          }
+          const audio = new Audio(wavUrl);
+          _activeSampleAudio = audio;
+          audio.onended = () => { if (_activeSampleAudio === audio) _activeSampleAudio = null; };
+          audio.onerror = () => { showToast(tr('เล่นไฟล์เสียง Gemini ไม่สำเร็จ', 'Failed to play Gemini audio')); };
+          await audio.play();
+          showToast(`✨ Gemini (${voiceName}) — ${c.name}`);
+        } catch (err) {
+          showToast(tr('สร้างเสียง Gemini ไม่สำเร็จ: ', 'Gemini TTS error: ') + (err?.message || err));
+        } finally {
+          _testingVoiceCharId = '';
+          if (step === 'assets') render();
+        }
+        return;
+      }
+
       if (!('speechSynthesis' in window)) {
         showToast(tr('เบราว์เซอร์นี้ไม่รองรับเสียงสังเคราะห์ (SpeechSynthesis)', 'Speech synthesis is not supported in this browser'));
         return;
       }
-      const p = getActiveProject();
-      const c = (p.characters || []).find(x => x.id === charId);
-      if (!c) return;
-      try { window.speechSynthesis.cancel(); } catch {}
-      const cleanName = (c.name || '').replace(/\s*\([^)]*\)/g, '').trim() || c.name;
-      const sample = isEn()
-        ? `Hello, I am ${cleanName}. Testing character voice preview.`
+      stopSampleVoiceAudio();
+      const voices = getAvailableSpeechVoices();
+      const hasThaiVoice = voices.some(v => (v.lang || '').toLowerCase().startsWith('th'));
+      const pickedVoice = c.voiceName ? voices.find(v => v.name === c.voiceName) : null;
+      const canSpeakThai = pickedVoice
+        ? (pickedVoice.lang || '').toLowerCase().startsWith('th')
+        : hasThaiVoice;
+      const sample = (isEn() || !canSpeakThai)
+        ? `Hello, testing voice tone preview.`
         : `สวัสดีครับ ทดสอบเสียงตัวละคร ${cleanName} สำหรับหน้าพรีวิว`;
-      const u = buildSpeechUtteranceForChar(sample, c);
-      window.speechSynthesis.speak(u);
-      showToast(`🔊 ${c.name} (${tr((VOICE_TONE_PRESETS[c.voicePreset] || VOICE_TONE_PRESETS.auto).labelTh, (VOICE_TONE_PRESETS[c.voicePreset] || VOICE_TONE_PRESETS.auto).labelEn)})`);
+      const u = buildSpeechUtteranceForChar(sample, c, canSpeakThai ? 'th-TH' : 'en-US');
+      u.onerror = (ev) => {
+        if (ev?.error && ev.error !== 'interrupted' && ev.error !== 'canceled') {
+          showToast(tr('เล่นเสียงไม่สำเร็จ: ', 'Voice error: ') + ev.error);
+        }
+      };
+      speakUtteranceCleanly(u);
+      const toneLbl = tr((VOICE_TONE_PRESETS[c.voicePreset] || VOICE_TONE_PRESETS.auto).labelTh, (VOICE_TONE_PRESETS[c.voicePreset] || VOICE_TONE_PRESETS.auto).labelEn);
+      showToast((!canSpeakThai && !isEn())
+        ? `🔊 ทดสอบโทนเสียงอังกฤษ (${toneLbl}) — เครื่องนี้ยังไม่มีเสียงไทย`
+        : `🔊 ${c.name} (${toneLbl})`);
     }
 
     async function renameAssetName(kind, id) {
@@ -6326,6 +6659,12 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       const p = getActiveProject();
       const s = p.shots.find(x => x.id === id);
       if (s) {
+        if (field === 'modelOverride') {
+          setStickyImageModel(s, val);
+          dbPutProject(p);
+          render();
+          return;
+        }
         s[field] = val;
         if (field === 'dialogue') {
           s._dialogueManualEdited = true;
@@ -6506,6 +6845,10 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       settings.customTextModel = document.getElementById('customTextModelInput').value.trim();
       settings.customImageModel = document.getElementById('customImageModelInput').value.trim();
       settings.imageSize = document.getElementById('imageSizeSelect').value || '1K';
+      const veEl = document.getElementById('voiceEngineSelect');
+      if (veEl) settings.voiceEngine = veEl.value === 'gemini' ? 'gemini' : 'browser';
+      const ttsInp = document.getElementById('geminiTtsModelInput');
+      if (ttsInp) settings.geminiTtsModel = ttsInp.value.trim() || 'gemini-2.5-flash-preview-tts';
       persistSettings();
       if (settings.apiKey) await syncModelsFromGoogle(settings.apiKey, true);
       closeModal('apiModal');
@@ -6527,6 +6870,10 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
         document.getElementById('customTextModelInput').value = settings.customTextModel;
         document.getElementById('customImageModelInput').value = settings.customImageModel;
         document.getElementById('imageSizeSelect').value = settings.imageSize || '1K';
+        const veEl = document.getElementById('voiceEngineSelect');
+        if (veEl) veEl.value = settings.voiceEngine === 'gemini' ? 'gemini' : 'browser';
+        const ttsInp = document.getElementById('geminiTtsModelInput');
+        if (ttsInp) ttsInp.value = settings.geminiTtsModel || 'gemini-2.5-flash-preview-tts';
         updateFolderLabels();
         renderApiModelLists();
       }
@@ -8579,6 +8926,10 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       if (bodyEl) {
         bodyEl.readOnly = false;
         bodyEl.value = payload.promptText;
+      }
+      const modelWrap = document.getElementById('shotAiCmdModalModelWrap');
+      if (modelWrap) {
+        modelWrap.innerHTML = renderCardModelSelect(s.modelOverride || '', `updateShotField('${s.id}','modelOverride',this.value);refreshShotAiCmdModal('${s.id}')`);
       }
     }
 
@@ -12968,13 +13319,101 @@ Return ONLY valid JSON:
     }
 
     let animIdx = 0, animTimer = null, animIsPlaying = false, animSoundOn = true, animSpeakEpoch = 0;
+    let animVoiceOverride = 'auto'; // 'auto' | 'gemini' | 'browser'
+    let _activeAnimAudio = null;
+    const _shotTtsInflight = new Map();
+
+    function getEffectiveAnimEngineForChar(charObj) {
+      if (animVoiceOverride === 'browser') return 'browser';
+      if (animVoiceOverride === 'gemini') return 'gemini';
+      return resolveCharacterVoiceEngine(charObj);
+    }
+
+    function getShotTtsCacheInfo(shot, parsedDlg) {
+      const ttsModel = (settings.geminiTtsModel || 'gemini-2.5-flash-preview-tts').trim() || 'gemini-2.5-flash-preview-tts';
+      const voiceName = resolveGeminiVoiceForChar(parsedDlg.charObj);
+      const cacheKey = `${ttsModel}|${voiceName}|${parsedDlg.spokenText}`;
+      return { ttsModel, voiceName, cacheKey };
+    }
+
+    function getOrCreateShotTtsAudio(proj, shot, parsedDlg) {
+      const { voiceName, cacheKey } = getShotTtsCacheInfo(shot, parsedDlg);
+      if (shot.ttsAudioDataUrl && shot.ttsCacheKey === cacheKey) {
+        return Promise.resolve({ wavDataUrl: shot.ttsAudioDataUrl, voiceName, fromCache: true });
+      }
+      const flightKey = `${shot.id}|${cacheKey}`;
+      if (_shotTtsInflight.has(flightKey)) {
+        return _shotTtsInflight.get(flightKey);
+      }
+      const pCall = generateGeminiTtsAudio(parsedDlg.spokenText, voiceName)
+        .then((res) => {
+          shot.ttsAudioDataUrl = res.wavDataUrl;
+          shot.ttsCacheKey = cacheKey;
+          dbPutProject(proj).catch(() => {});
+          return { wavDataUrl: res.wavDataUrl, voiceName, fromCache: false };
+        })
+        .finally(() => {
+          _shotTtsInflight.delete(flightKey);
+        });
+      _shotTtsInflight.set(flightKey, pCall);
+      return pCall;
+    }
+
+    function prefetchNextAnimaticVoice(proj, nextIdx) {
+      if (!animSoundOn || !animIsPlaying || !settings.apiKey.trim()) return;
+      const shots = proj?.shots || [];
+      if (shots.length < 2) return;
+      const nextShot = shots[nextIdx % shots.length];
+      if (!nextShot) return;
+      const nextDlg = parseAnimaticDialogueForShot(proj, nextShot);
+      if (!nextDlg) return;
+      if (getEffectiveAnimEngineForChar(nextDlg.charObj) !== 'gemini') return;
+      const { cacheKey } = getShotTtsCacheInfo(nextShot, nextDlg);
+      if (nextShot.ttsAudioDataUrl && nextShot.ttsCacheKey === cacheKey) return;
+      getOrCreateShotTtsAudio(proj, nextShot, nextDlg).catch(() => {});
+    }
+
     function stopAnimaticSpeech() {
       animSpeakEpoch++;
+      if (_activeAnimAudio) {
+        try {
+          _activeAnimAudio.onended = null;
+          _activeAnimAudio.onerror = null;
+          _activeAnimAudio.pause();
+          _activeAnimAudio.currentTime = 0;
+        } catch {}
+        _activeAnimAudio = null;
+      }
+      stopSampleVoiceAudio();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch {}
       }
       const metaEl = document.getElementById('animaticMeta');
       if (metaEl) { metaEl.textContent = ''; metaEl.classList.add('hidden'); }
+    }
+    function updateAnimVoiceEngineBtnUI() {
+      const btn = document.getElementById('animVoiceEngineBtn');
+      if (!btn) return;
+      if (animVoiceOverride === 'gemini') {
+        btn.textContent = tr('✨ Gemini ทั้งเรื่อง', '✨ Gemini All');
+        btn.className = 'px-2.5 py-1 rounded-full bg-violet-500/20 border border-violet-400/60 text-xs text-violet-200 font-medium';
+      } else if (animVoiceOverride === 'browser') {
+        btn.textContent = tr('🌐 ในเครื่อง (ฟรี)', '🌐 Device Free');
+        btn.className = 'px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/50 text-xs text-sky-200 font-medium';
+      } else {
+        btn.textContent = tr('🎙️ ตาม Assets', '🎙️ Per Asset');
+        btn.className = 'px-2.5 py-1 rounded-full bg-zinc-800 border border-zinc-700 text-xs text-zinc-200 font-medium';
+      }
+    }
+    function cycleAnimaticVoiceEngine() {
+      animVoiceOverride = animVoiceOverride === 'auto' ? 'gemini' : (animVoiceOverride === 'gemini' ? 'browser' : 'auto');
+      updateAnimVoiceEngineBtnUI();
+      if (animIsPlaying && animSoundOn) scheduleAnimaticNext();
+      showToast(animVoiceOverride === 'gemini'
+        ? tr('✨ พรีวิวด้วย Google Gemini TTS ทุกช็อต', '✨ Previewing all shots with Google Gemini TTS')
+        : animVoiceOverride === 'browser'
+        ? tr('🌐 พรีวิวด้วยเสียงในเครื่องฟรีทุกช็อต', '🌐 Previewing all shots with free device voice')
+        : tr('🎙️ ใช้แหล่งเสียงตามที่ติ๊กไว้ในหน้า 2. Assets', '🎙️ Using voice engine set per character in 2. Assets'));
     }
     function updateAnimSoundBtnUI() {
       const btn = document.getElementById('animSoundToggleBtn');
@@ -13027,7 +13466,7 @@ Return ONLY valid JSON:
     function openAnimatic() {
       const p = getActiveProject();
       if (!p.shots.length) { showToast('ยังไม่มีช็อตในสตอรี่บอร์ด'); return; }
-      animIdx = 0; openModal('animaticModal'); updateAnimSoundBtnUI(); renderAnimatic(); playAnimatic();
+      animIdx = 0; openModal('animaticModal'); updateAnimVoiceEngineBtnUI(); updateAnimSoundBtnUI(); renderAnimatic(); playAnimatic();
     }
     function renderAnimatic() {
       const p = getActiveProject();
@@ -13075,30 +13514,87 @@ Return ONLY valid JSON:
         scheduleAnimaticNext();
       };
 
-      const parsedDlg = (animSoundOn && typeof window !== 'undefined' && 'speechSynthesis' in window)
-        ? parseAnimaticDialogueForShot(p, s)
-        : null;
+      const parsedDlg = animSoundOn ? parseAnimaticDialogueForShot(p, s) : null;
       if (parsedDlg) {
         speechDone = false;
         const metaEl = document.getElementById('animaticMeta');
-        if (metaEl && parsedDlg.displaySpeaker) {
-          metaEl.textContent = `🗣️ ${parsedDlg.displaySpeaker} • 🔊`;
-          metaEl.classList.remove('hidden');
-        }
         const finishSpeech = () => {
           if (epoch !== animSpeakEpoch) return;
           speechDone = true;
           if (metaEl) metaEl.classList.add('hidden');
           tryAdvance();
         };
-        try {
-          const u = buildSpeechUtteranceForChar(parsedDlg.spokenText, parsedDlg.charObj);
-          u.onend = finishSpeech;
-          u.onerror = finishSpeech;
-          window.speechSynthesis.speak(u);
-          safetyTimer = setTimeout(finishSpeech, Math.max(ms + 5000, 18000));
-        } catch {
-          speechDone = true;
+        const speakWithBrowser = () => {
+          if (epoch !== animSpeakEpoch || !animIsPlaying) return;
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) { finishSpeech(); return; }
+          if (metaEl) {
+            metaEl.textContent = parsedDlg.displaySpeaker ? `🗣️ ${parsedDlg.displaySpeaker} • 🌐` : '🔊 🌐';
+            metaEl.classList.remove('hidden');
+          }
+          try {
+            const u = buildSpeechUtteranceForChar(parsedDlg.spokenText, parsedDlg.charObj);
+            u.onend = finishSpeech;
+            u.onerror = finishSpeech;
+            speakUtteranceCleanly(u);
+            clearTimeout(safetyTimer);
+            safetyTimer = setTimeout(finishSpeech, Math.max(ms + 5000, 18000));
+          } catch {
+            finishSpeech();
+          }
+        };
+        const playWavDataUrl = (wavUrl, badgeTxt) => {
+          if (epoch !== animSpeakEpoch || !animIsPlaying) return;
+          if (metaEl) {
+            metaEl.textContent = badgeTxt;
+            metaEl.classList.remove('hidden');
+          }
+          const audio = new Audio(wavUrl);
+          _activeAnimAudio = audio;
+          audio.onended = finishSpeech;
+          audio.onerror = finishSpeech;
+          audio.onloadedmetadata = () => {
+            if (epoch === animSpeakEpoch && Number.isFinite(audio.duration) && audio.duration > 0) {
+              clearTimeout(safetyTimer);
+              safetyTimer = setTimeout(finishSpeech, Math.max((audio.duration * 1000) + 4000, ms + 2000));
+            }
+          };
+          clearTimeout(safetyTimer);
+          safetyTimer = setTimeout(finishSpeech, Math.max(ms + 12000, 22000));
+          audio.play().catch(() => speakWithBrowser());
+        };
+
+        const effectiveEngine = getEffectiveAnimEngineForChar(parsedDlg.charObj);
+
+        if (effectiveEngine === 'gemini' && settings.apiKey.trim()) {
+          const { voiceName, cacheKey } = getShotTtsCacheInfo(s, parsedDlg);
+          const spkLabel = parsedDlg.displaySpeaker ? `${parsedDlg.displaySpeaker} • ` : '';
+          if (s.ttsAudioDataUrl && s.ttsCacheKey === cacheKey) {
+            playWavDataUrl(s.ttsAudioDataUrl, `🗣️ ${spkLabel}✨ Gemini (${voiceName})`);
+            prefetchNextAnimaticVoice(p, animIdx + 1);
+          } else {
+            if (metaEl) {
+              metaEl.textContent = `⏳ ${spkLabel}${tr('กำลังสร้างเสียง Gemini (รอบแรก ~2-5 วิ)...', 'Generating Gemini audio (~2-5s)...')}`;
+              metaEl.classList.remove('hidden');
+            }
+            safetyTimer = setTimeout(finishSpeech, Math.max(ms + 25000, 35000));
+            getOrCreateShotTtsAudio(p, s, parsedDlg)
+              .then((res) => {
+                if (epoch !== animSpeakEpoch || !animIsPlaying) return;
+                playWavDataUrl(res.wavDataUrl, `🗣️ ${spkLabel}✨ Gemini (${voiceName})`);
+                prefetchNextAnimaticVoice(p, animIdx + 1);
+              })
+              .catch((err) => {
+                if (epoch !== animSpeakEpoch || !animIsPlaying) return;
+                console.warn('Animatic Gemini TTS fallback:', err);
+                showToast(tr('⚠️ เสียง Gemini ขัดข้อง ใช้เสียงเครื่องชั่วคราว', '⚠️ Gemini TTS failed, falling back to device voice'));
+                speakWithBrowser();
+              });
+          }
+        } else {
+          if (effectiveEngine === 'gemini' && !settings.apiKey.trim()) {
+            showToast(tr('ℹ️ ยังไม่ได้ใส่ API Key — เล่นด้วยเสียงเครื่องชั่วคราว', 'ℹ️ No API Key — using device voice temporarily'));
+          }
+          speakWithBrowser();
         }
       }
 
