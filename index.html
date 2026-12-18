@@ -612,11 +612,14 @@
         <span class="text-xs font-semibold text-zinc-200">▶ Animatic Preview</span>
         <span id="animaticDurationBadge" class="text-[11px] font-mono text-zinc-400 truncate"></span>
       </div>
-      <button onclick="closeAnimatic()" class="px-3 py-1 rounded-full bg-zinc-800 text-xs text-white shrink-0">ปิด</button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="animSoundToggleBtn" onclick="toggleAnimaticSound()" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs text-emerald-200 font-medium">🔊 เสียง: เปิด</button>
+        <button onclick="closeAnimatic()" class="px-3 py-1 rounded-full bg-zinc-800 text-xs text-white shrink-0">ปิด</button>
+      </div>
     </div>
     <div class="flex-1 flex flex-col items-center justify-center px-4 py-5 max-w-2xl mx-auto w-full space-y-4">
       <div id="animaticStage" class="w-full rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 flex items-center justify-center aspect-video"></div>
-      <div class="w-full rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 text-center">
+      <div class="w-full rounded-2xl bg-zinc-900/90 border border-zinc-800 p-4 text-center space-y-1">
         <div id="animaticMeta" class="hidden text-xs text-sky-400 font-mono"></div>
         <div id="animaticSub" class="text-sm text-white font-medium"></div>
       </div>
@@ -1438,6 +1441,8 @@
     let isSyncingScriptDiff = false;
     let _pendingSyncPlan = null;
     let isDraftingScript = false;
+    let isQuickEditingScript = false;
+    let scriptQuickEditVal = '';
     let isOrganizingActs = false;
     let autoBatchStatus = null;
     let stopAutoBatchRequested = false;
@@ -1446,6 +1451,7 @@
       showToast(tr('⏹️ จะหยุดหลังจบช่วงที่กำลังทำอยู่นี้...', '⏹️ Stopping after the current part finishes...'));
     }
     const _prevScriptDrafts = {};
+    const _prevRenameSnapshots = {};
     let isBatchGen = false;
     let addAssetKind = 'character';
 
@@ -2326,9 +2332,523 @@ ${rawIdea}`;
       }
     }
 
+    let _voiceRec = { active: false, target: null, mode: null, sr: null, recorder: null, stream: null, chunks: [], timer: null, startedAt: 0, gotResult: false, manualStop: false, transcribing: false };
+
+    function updateVoiceBtnUI() {
+      const sb = document.getElementById('voiceScriptBtn');
+      const qb = document.getElementById('voiceQuickEditBtn');
+      if (sb) {
+        const isMe = _voiceRec.active && _voiceRec.target === 'script';
+        const isTrans = _voiceRec.transcribing && _voiceRec.target === 'script';
+        sb.textContent = isTrans
+          ? tr('⏳ กำลังถอดเสียง...', '⏳ Transcribing...')
+          : isMe
+          ? (_voiceRec.mode === 'recorder' ? tr('⏹️ หยุดอัด (พูดเสร็จกด)', '⏹️ Stop Rec') : tr('⏹️ หยุดฟัง', '⏹️ Stop'))
+          : tr('🎙️ พูดใส่ไมค์', '🎙️ Voice Input');
+        sb.className = isMe
+          ? 'px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400 text-rose-200 font-semibold animate-pulse'
+          : 'px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200';
+      }
+      if (qb) {
+        const isMe = _voiceRec.active && _voiceRec.target === 'quickEdit';
+        const isTrans = _voiceRec.transcribing && _voiceRec.target === 'quickEdit';
+        qb.textContent = isTrans ? '⏳' : (isMe ? '⏹️' : '🎙️');
+        qb.className = isMe
+          ? 'px-2.5 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400 text-rose-200 text-xs shrink-0 animate-pulse'
+          : 'px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs shrink-0 transition';
+      }
+    }
+
+    function applyTranscribedVoiceText(target, txt) {
+      const clean = String(txt || '').trim();
+      if (!clean) return;
+      if (target === 'quickEdit') {
+        scriptQuickEditVal = scriptQuickEditVal ? (scriptQuickEditVal + ' ' + clean) : clean;
+        const inp = document.getElementById('scriptQuickEditInput');
+        if (inp) inp.value = scriptQuickEditVal;
+      } else {
+        const p = getActiveProject();
+        ensureProjectActs(p);
+        if (p.scriptMode === 'acts') {
+          const actKey = `act${p.activeAct || 1}`;
+          p.acts[actKey] = (p.acts[actKey] ? p.acts[actKey] + '\n' : '') + clean;
+          combineActsToScriptText(p);
+        } else {
+          p.scriptText = (p.scriptText ? p.scriptText + '\n' : '') + clean;
+        }
+        dbPutProject(p);
+        render();
+      }
+    }
+
+    function stopActiveVoiceCapture(manual = true) {
+      _voiceRec.manualStop = manual;
+      clearTimeout(_voiceRec.timer);
+      _voiceRec.timer = null;
+      if (_voiceRec.sr) {
+        try { _voiceRec.sr.stop(); } catch {}
+        _voiceRec.sr = null;
+      }
+      if (_voiceRec.recorder && _voiceRec.recorder.state !== 'inactive') {
+        try { _voiceRec.recorder.stop(); } catch {}
+      }
+      if (!manual && _voiceRec.stream) {
+        try { _voiceRec.stream.getTracks().forEach(t => t.stop()); } catch {}
+        _voiceRec.stream = null;
+      }
+      _voiceRec.active = false;
+      updateVoiceBtnUI();
+    }
+
+    async function startGeminiMicFallback(target) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast(tr('อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับการอัดเสียงจากไมค์', 'Microphone recording is not supported in this browser'));
+        return;
+      }
+      if (!settings.apiKey.trim()) {
+        showToast(tr('ไมค์ระบบมือถือถูกตัดการเชื่อมต่อ (แนะนำใส่ API Key เพื่อใช้ระบบถอดเสียง AI สำรอง)', 'Mobile speech service stopped (add Gemini API Key for built-in voice fallback)'));
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        _voiceRec = { active: true, target, mode: 'recorder', sr: null, recorder: rec, stream, chunks: [], timer: null, startedAt: Date.now(), gotResult: false, manualStop: false, transcribing: false };
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) _voiceRec.chunks.push(ev.data); };
+        rec.onstop = async () => {
+          clearTimeout(_voiceRec.timer);
+          try { stream.getTracks().forEach(t => t.stop()); } catch {}
+          _voiceRec.stream = null;
+          _voiceRec.active = false;
+          const chunks = _voiceRec.chunks.slice();
+          _voiceRec.chunks = [];
+          if (!chunks.length) { updateVoiceBtnUI(); return; }
+          const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+          if (blob.size < 400) { updateVoiceBtnUI(); return; }
+          _voiceRec.transcribing = true;
+          updateVoiceBtnUI();
+          showToast(tr('⏳ กำลังถอดเสียงเป็นข้อความ...', '⏳ Transcribing voice...'));
+          try {
+            const b64 = await new Promise((res, rej) => {
+              const fr = new FileReader();
+              fr.onload = () => res(String(fr.result || '').split(',')[1] || '');
+              fr.onerror = rej;
+              fr.readAsDataURL(blob);
+            });
+            const voiceMeta = getUiLangMeta(settings.lang);
+            const data = await callGeminiGenerateContent(activeTextModel(), {
+              contents: [{ parts: [
+                { inline_data: { mime_type: (rec.mimeType || 'audio/webm').split(';')[0], data: b64 } },
+                { text: `Transcribe this spoken audio accurately in its spoken language (expected: ${voiceMeta.enName} or Thai/English). Return ONLY the transcribed text with proper spacing, no quotes or commentary.` }
+              ]}]
+            });
+            const resParts = data?.candidates?.[0]?.content?.parts || [];
+            const txt = (resParts.find(x => !x.thought && x.text) || resParts.find(x => x.text))?.text || '';
+            if (txt.trim()) {
+              applyTranscribedVoiceText(target, txt.trim());
+              showToast(tr('✅ ถอดเสียงเรียบร้อย', '✅ Voice transcribed'));
+            } else {
+              showToast(tr('ไม่ได้ยินเสียงพูดชัดเจน ลองพูดใหม่อีกครั้งครับ', 'Could not hear speech clearly, please try again'));
+            }
+          } catch (err) {
+            showToast(tr('ถอดเสียงไม่สำเร็จ: ', 'Transcription failed: ') + (err?.message || err));
+          } finally {
+            _voiceRec.transcribing = false;
+            updateVoiceBtnUI();
+          }
+        };
+        rec.start();
+        updateVoiceBtnUI();
+        showToast(tr('🎙️ กำลังอัดเสียงผ่านไมค์... พูดจบแล้วกดปุ่ม ⏹️ เพื่อถอดข้อความ', '🎙️ Recording mic... tap ⏹️ when done speaking'));
+        _voiceRec.timer = setTimeout(() => { if (_voiceRec.active && _voiceRec.mode === 'recorder') stopActiveVoiceCapture(true); }, 60000);
+      } catch (permErr) {
+        const msg = (permErr?.name === 'NotAllowedError' || permErr?.name === 'PermissionDeniedError')
+          ? tr('เบราว์เซอร์บล็อกสิทธิ์ไมโครโฟน กรุณากดไอคอน 🔒 ข้าง URL แล้วอนุญาตไมโครโฟน', 'Microphone permission denied — allow Microphone in browser site settings 🔒')
+          : tr('เปิดไมโครโฟนไม่สำเร็จ: ', 'Could not open mic: ') + (permErr?.message || permErr);
+        showToast(msg);
+      }
+    }
+
+    async function toggleVoiceCapture(target) {
+      if (_voiceRec.active) {
+        stopActiveVoiceCapture(true);
+        return;
+      }
+      if (!window.isSecureContext) {
+        showToast(tr('ต้องเปิดผ่าน HTTPS หรือ localhost เท่านั้น จึงจะใช้ไมโครโฟนได้', 'Microphone requires HTTPS or localhost'));
+        return;
+      }
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const permStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          permStream.getTracks().forEach(t => t.stop());
+        } catch (permErr) {
+          const msg = (permErr?.name === 'NotAllowedError' || permErr?.name === 'PermissionDeniedError')
+            ? tr('เบราว์เซอร์บล็อกสิทธิ์ไมโครโฟน กรุณากดไอคอน 🔒 ข้าง URL แล้วเลือก "อนุญาตไมโครโฟน"', 'Microphone permission denied — tap 🔒 next to URL and Allow Microphone')
+            : tr('เปิดไมโครโฟนไม่สำเร็จ: ', 'Could not open mic: ') + (permErr?.message || permErr);
+          showToast(msg);
+          return;
+        }
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        await startGeminiMicFallback(target);
+        return;
+      }
+      const r = new SR();
+      const voiceMeta = getUiLangMeta(settings.lang);
+      r.lang = voiceMeta.speech || 'th-TH';
+      r.continuous = false;
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+      _voiceRec = { active: true, target, mode: 'sr', sr: r, recorder: null, stream: null, chunks: [], timer: null, startedAt: Date.now(), gotResult: false, manualStop: false, transcribing: false };
+      let fallbackTriggered = false;
+      const triggerFallback = (reason) => {
+        if (fallbackTriggered || _voiceRec.manualStop || _voiceRec.gotResult) return;
+        fallbackTriggered = true;
+        _voiceRec.active = false;
+        _voiceRec.sr = null;
+        updateVoiceBtnUI();
+        if (reason === 'not-allowed') {
+          showToast(tr('เบราว์เซอร์ไม่ได้รับสิทธิ์ไมโครโฟน กรุณากดไอคอน 🔒 ข้าง URL เพื่ออนุญาตไมค์', 'Microphone permission denied — enable it in site settings 🔒'));
+          return;
+        }
+        startGeminiMicFallback(target);
+      };
+      r.onstart = () => {
+        _voiceRec.startedAt = Date.now();
+        updateVoiceBtnUI();
+        showToast(tr(`🎙️ กำลังฟัง (${voiceMeta.nativeName})...`, `🎙️ Listening (${voiceMeta.nativeName})...`));
+      };
+      r.onresult = (e) => {
+        _voiceRec.gotResult = true;
+        const txt = e.results?.[0]?.[0]?.transcript || '';
+        if (txt.trim()) {
+          applyTranscribedVoiceText(target, txt);
+          showToast(tr('✅ รับเสียงเรียบร้อย', '✅ Speech captured'));
+        }
+      };
+      r.onerror = (ev) => {
+        const errCode = ev?.error || '';
+        if (errCode === 'aborted' && _voiceRec.manualStop) return;
+        if (errCode === 'not-allowed') { triggerFallback('not-allowed'); return; }
+        if (errCode === 'network' || errCode === 'service-not-allowed' || errCode === 'audio-capture' || errCode === 'language-not-supported' || (errCode === 'no-speech' && (Date.now() - _voiceRec.startedAt) < 1500)) {
+          triggerFallback(errCode);
+          return;
+        }
+        if (errCode === 'no-speech') showToast(tr('ไม่ได้ยินเสียงพูด ลองกดไมค์แล้วพูดใกล้เครื่องขึ้นครับ', 'No speech detected, try speaking closer'));
+      };
+      r.onend = () => {
+        const elapsed = Date.now() - _voiceRec.startedAt;
+        if (!fallbackTriggered && !_voiceRec.manualStop && !_voiceRec.gotResult && elapsed < 1200) {
+          // Android Chrome "beep once then dies immediately" pattern -> auto-switch to real mic recorder!
+          triggerFallback('instant-end');
+          return;
+        }
+        if (!fallbackTriggered) {
+          _voiceRec.active = false;
+          _voiceRec.sr = null;
+          updateVoiceBtnUI();
+        }
+      };
+      try {
+        r.start();
+        updateVoiceBtnUI();
+      } catch {
+        triggerFallback('start-failed');
+      }
+    }
+
+    function startVoiceScriptQuickEdit() {
+      toggleVoiceCapture('quickEdit');
+    }
+
+    function replaceTokenSafe(rawText, oldName, newName) {
+      const txt = String(rawText || '');
+      if (!txt || !oldName || !newName || oldName === newName) return { updated: txt, count: 0 };
+      const escOld = oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const isAsciiWord = /^[A-Za-z0-9_.-]+$/.test(oldName);
+      const stripTones = (s) => s.replace(/[\u0E48-\u0E4B]/g, '');
+      const normNew = stripTones(newName);
+      const normOld = stripTones(oldName);
+      let count = 0;
+      let out = txt;
+      if (normNew.startsWith(normOld) && normNew.length > normOld.length) {
+        const suffixChars = [...normNew.slice(normOld.length)].map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\u0E48-\\u0E4B]*').join('');
+        const rePrefix = new RegExp(`(${isAsciiWord ? `\\b${escOld}\\b` : escOld})(?!${suffixChars})`, 'g');
+        out = txt.replace(rePrefix, () => { count++; return newName; });
+      } else if (newName.includes(oldName)) {
+        const escNew = newName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const tokenRe = new RegExp(`(${escNew})|(${isAsciiWord ? `\\b${escOld}\\b` : escOld})`, 'g');
+        out = txt.replace(tokenRe, (full, alreadyNew) => {
+          if (alreadyNew) return alreadyNew;
+          count++;
+          return newName;
+        });
+      } else {
+        const re = isAsciiWord ? new RegExp(`\\b${escOld}\\b`, 'g') : new RegExp(escOld, 'g');
+        out = txt.replace(re, () => { count++; return newName; });
+      }
+      return { updated: out, count };
+    }
+
+    function tryDirectScriptRename(rawText, instr) {
+      const cleanInstr = String(instr || '').trim().replace(/(?:ครับ|ค่ะ|นะ|หน่อย|ที|ด้วย|ด้วยครับ|ด้วยค่ะ)+$/g, '').trim();
+      if (/(?:ซีน|scene|shot|ฉาก|สถานที่|บรรยากาศ|ตลก|เศร้า|กระชับ|บทพูด|เพิ่ม|ลบ)/i.test(cleanInstr)) return null;
+      const m = cleanInstr.match(/^(?:ช่วย|ลอง)?(?:เปลี่ยน|แก้|แทน)(?:ชื่อ)?(?:ตัวละคร)?\s*(?:จาก|คำว่า)?\s*["'“”]?([^"'“”]+?)["'“”]?[ \t]+(?:เป็น|ไปเป็น|ให้เป็น|->|=>)[ \t]+["'“”]?([^"'“”]+?)["'“”]?$/i)
+        || cleanInstr.match(/^(?:ช่วย|ลอง)?(?:เปลี่ยน|แก้|แทน)(?:ชื่อ)?(?:ตัวละคร)?(?:จาก|คำว่า)\s*([^\s"'“”]+?)(?:เป็น|ไปเป็น|ให้เป็น)([^\s"'“”].+?)$/i)
+        || cleanInstr.match(/^(?:rename|change\s+name|replace)(?:\s+from)?\s+["'“”]?([^"'“”]+?)["'“”]?\s+(?:to|into|with|->)\s+["'“”]?([^"'“”]+?)["'“”]?$/i);
+      if (!m) return null;
+      const oldName = m[1].trim();
+      const newName = m[2].trim();
+      if (!oldName || !newName || oldName === newName || oldName.length > 40 || newName.length > 50) return null;
+      const res = replaceTokenSafe(rawText, oldName, newName);
+      return { updated: res.updated, count: res.count, oldName, newName };
+    }
+
+    function syncRenameAcrossProjectAssetsAndShots(proj, oldName, newName) {
+      if (!proj || !oldName || !newName || oldName === newName) return { assetsUpdated: 0, shotsUpdated: 0 };
+      const snap = {
+        characters: (proj.characters || []).map(c => ({ id: c.id, name: c.name, role: c.role, description: c.description })),
+        locations: (proj.locations || []).map(l => ({ id: l.id, name: l.name, description: l.description })),
+        props: (proj.props || []).map(pr => ({ id: pr.id, name: pr.name, description: pr.description })),
+        shots: (proj.shots || []).map(s => ({
+          id: s.id,
+          prompt: s.prompt,
+          promptTh: s.promptTh,
+          promptEn: s.promptEn,
+          promptByLang: s.promptByLang ? { ...s.promptByLang } : undefined,
+          dialogue: s.dialogue,
+          aiVisionSceneBrief: s.aiVisionSceneBrief,
+          aiVisionSceneBriefTh: s.aiVisionSceneBriefTh,
+          customFinalPrompt: s.customFinalPrompt,
+          actorLabels: Array.isArray(s.poseState?.actors) ? s.poseState.actors.map(a => a.label) : null
+        }))
+      };
+      let assetsUpdated = 0;
+      let shotsUpdated = 0;
+      const applyField = (obj, key) => {
+        if (!obj || typeof obj[key] !== 'string' || !obj[key]) return false;
+        const r = replaceTokenSafe(obj[key], oldName, newName);
+        if (r.count > 0) { obj[key] = r.updated; return true; }
+        return false;
+      };
+      (proj.characters || []).forEach(c => {
+        let hit = false;
+        if (applyField(c, 'name')) hit = true;
+        if (applyField(c, 'role')) hit = true;
+        if (applyField(c, 'description')) hit = true;
+        if (hit) assetsUpdated++;
+      });
+      (proj.locations || []).forEach(l => {
+        let hit = false;
+        if (applyField(l, 'name')) hit = true;
+        if (applyField(l, 'description')) hit = true;
+        if (hit) assetsUpdated++;
+      });
+      (proj.props || []).forEach(pr => {
+        let hit = false;
+        if (applyField(pr, 'name')) hit = true;
+        if (applyField(pr, 'description')) hit = true;
+        if (hit) assetsUpdated++;
+      });
+      (proj.shots || []).forEach(s => {
+        let hit = false;
+        ['prompt', 'promptTh', 'promptEn', 'dialogue', 'aiVisionSceneBrief', 'aiVisionSceneBriefTh', 'customFinalPrompt'].forEach(k => {
+          if (applyField(s, k)) hit = true;
+        });
+        if (s.promptByLang && typeof s.promptByLang === 'object') {
+          Object.keys(s.promptByLang).forEach(langKey => {
+            if (applyField(s.promptByLang, langKey)) hit = true;
+          });
+        }
+        if (Array.isArray(s.poseState?.actors)) {
+          s.poseState.actors.forEach(a => { if (applyField(a, 'label')) hit = true; });
+        }
+        if (hit) shotsUpdated++;
+      });
+      if (assetsUpdated > 0 || shotsUpdated > 0) {
+        _prevRenameSnapshots[proj.id] = snap;
+      }
+      return { assetsUpdated, shotsUpdated };
+    }
+
+    function restoreRenameSnapshot(proj) {
+      const snap = _prevRenameSnapshots[proj?.id];
+      if (!snap) return false;
+      (snap.characters || []).forEach(sc => {
+        const c = (proj.characters || []).find(x => x.id === sc.id);
+        if (c) { c.name = sc.name; c.role = sc.role; c.description = sc.description; }
+      });
+      (snap.locations || []).forEach(sl => {
+        const l = (proj.locations || []).find(x => x.id === sl.id);
+        if (l) { l.name = sl.name; l.description = sl.description; }
+      });
+      (snap.props || []).forEach(sp => {
+        const pr = (proj.props || []).find(x => x.id === sp.id);
+        if (pr) { pr.name = sp.name; pr.description = sp.description; }
+      });
+      (snap.shots || []).forEach(ss => {
+        const s = (proj.shots || []).find(x => x.id === ss.id);
+        if (!s) return;
+        s.prompt = ss.prompt;
+        s.promptTh = ss.promptTh;
+        s.promptEn = ss.promptEn;
+        if (ss.promptByLang !== undefined) s.promptByLang = { ...ss.promptByLang };
+        s.dialogue = ss.dialogue;
+        s.aiVisionSceneBrief = ss.aiVisionSceneBrief;
+        s.aiVisionSceneBriefTh = ss.aiVisionSceneBriefTh;
+        s.customFinalPrompt = ss.customFinalPrompt;
+        if (Array.isArray(ss.actorLabels) && Array.isArray(s.poseState?.actors)) {
+          ss.actorLabels.forEach((lbl, idx) => { if (s.poseState.actors[idx]) s.poseState.actors[idx].label = lbl; });
+        }
+      });
+      delete _prevRenameSnapshots[proj.id];
+      return true;
+    }
+
+    async function applyScriptQuickEdit() {
+      const inp = document.getElementById('scriptQuickEditInput');
+      const instr = ((inp ? inp.value : scriptQuickEditVal) || '').trim();
+      if (!instr) {
+        showToast(tr('พิมพ์หรือพูดคำสั่งแก้ไขบทก่อนครับ (เช่น เปลี่ยนชื่อ ท็อป เป็น ก้อง)', 'Enter an edit instruction first (e.g. rename Top to Mint)'));
+        if (inp) inp.focus();
+        return;
+      }
+      const proj = getActiveProject();
+      ensureProjectActs(proj);
+      const isActsMode = proj.scriptMode === 'acts';
+      const curAct = proj.activeAct || 1;
+      const actKey = `act${curAct}`;
+      const rawActiveText = isActsMode ? (proj.acts[actKey] || '') : (proj.scriptText || '');
+      const activeText = rawActiveText.trim();
+      if (!activeText) {
+        showToast(tr('ยังไม่มีบทสำหรับแก้ไข กรุณาพิมพ์หรือกดแต่งบทก่อนครับ', 'No script text yet to edit'));
+        return;
+      }
+
+      // Fast 0-API-cost path for clear global character/word renames (syncs script + Assets + all Storyboard shots while keeping all images 100% intact!)
+      const direct = tryDirectScriptRename(rawActiveText, instr);
+      if (direct) {
+        if (isActsMode) {
+          _prevScriptDrafts[`${proj.id}_${actKey}`] = rawActiveText;
+          if (direct.count > 0) {
+            proj.acts[actKey] = direct.updated;
+            combineActsToScriptText(proj);
+          }
+        } else {
+          _prevScriptDrafts[proj.id] = rawActiveText;
+          if (direct.count > 0) proj.scriptText = direct.updated;
+        }
+        const cascade = syncRenameAcrossProjectAssetsAndShots(proj, direct.oldName, direct.newName);
+        if (!direct.count && !cascade.assetsUpdated && !cascade.shotsUpdated) {
+          if (isActsMode) delete _prevScriptDrafts[`${proj.id}_${actKey}`];
+          else delete _prevScriptDrafts[proj.id];
+          showToast(tr(`ไม่พบคำว่า "${direct.oldName}" ในบทหรือสตอรี่บอร์ดครับ`, `"${direct.oldName}" was not found in script or storyboard`));
+          return;
+        }
+        scriptQuickEditVal = '';
+        await dbPutProject(proj);
+        render();
+        const extra = cascade.shotsUpdated || cascade.assetsUpdated
+          ? tr(` + อัปเดตแท็ก & ${cascade.shotsUpdated} ช็อต (ภาพเดิมอยู่ครบ 100%)`, ` + synced tags & ${cascade.shotsUpdated} shots (images intact)`)
+          : '';
+        showToast(tr(`✨ เปลี่ยน "${direct.oldName}" → "${direct.newName}" แล้ว (${direct.count} จุดในบท${extra})`, `✨ Renamed "${direct.oldName}" → "${direct.newName}" (${direct.count} in script${extra})`));
+        return;
+      }
+
+      if (!requireKey()) return;
+      isQuickEditingScript = true;
+      render();
+      try {
+        // Save snapshot so existing Undo Draft button can revert cleanly
+        if (isActsMode) _prevScriptDrafts[`${proj.id}_${actKey}`] = proj.acts[actKey] || '';
+        else _prevScriptDrafts[proj.id] = proj.scriptText || '';
+
+        const editChunkWithAI = async (textSlice, extraContext = '') => {
+          const prompt = `You are a precise screenplay & storyboard script editor.
+Apply ONLY the user's requested edit instruction to the script text below.
+User Edit Instruction:
+${instr}
+${extraContext ? `\nContext note: ${extraContext}` : ''}
+CRITICAL RULES:
+1. Modify ONLY what the instruction specifies (such as renaming a character across dialogue/action, or changing location/details in the specified scene numbers like ซีนที่ 2 / Scene 2).
+2. Keep ALL untouched scenes, scene numbers (ซีนที่ N / Scene N), formatting, headings, Markdown markers, durations, and existing dialogue strictly intact!
+3. Keep the same language as the script.
+4. Return ONLY the complete edited script text — NO explanations, NO intro/outro chatter, and NO \`\`\` markdown code fences.
+
+=== SCRIPT TEXT TO EDIT ===
+${textSlice}`;
+          const data = await callGeminiGenerateContent(activeTextModel(), {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 16384 }
+          });
+          const resParts = data?.candidates?.[0]?.content?.parts || [];
+          const raw = (resParts.find(p => !p.thought && p.text) || resParts.find(p => p.text))?.text || '';
+          const cleaned = raw.replace(/^```(?:\w+)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          if (!cleaned) throw new Error(tr('โมเดลไม่ส่งข้อความที่แก้ไขกลับมา', 'Model returned empty output'));
+          return cleaned;
+        };
+
+        let updatedText = '';
+        if (activeText.length <= 12000) {
+          updatedText = await editChunkWithAI(activeText);
+        } else {
+          const { intro, chunks } = splitTextIntoSceneChunks(activeText);
+          if (chunks.length >= 2) {
+            const targetNums = new Set();
+            let m;
+            const scRe = /(?:ซีน(?:ที่)?|scene|shot)\s*(\d+)/gi;
+            while ((m = scRe.exec(instr)) !== null) targetNums.add(parseInt(m[1], 10));
+
+            if (targetNums.size > 0) {
+              const outChunks = [...chunks];
+              let touched = 0;
+              for (let i = 0; i < outChunks.length; i++) {
+                const headMatch = outChunks[i].match(/^\s*(?:[-*•#]+\s*|\d+[.)]\s+|\*+)?(?:ซีน(?:ที่)?|Scene|SHOT)\s*(\d+)/i);
+                const sNum = headMatch ? parseInt(headMatch[1], 10) : (i + 1);
+                if (targetNums.has(sNum)) {
+                  outChunks[i] = await editChunkWithAI(outChunks[i], `This block is Scene ${sNum}.`);
+                  touched++;
+                }
+              }
+              if (touched === 0) throw new Error(tr('ไม่พบหมายเลขซีนที่ระบุในบท', 'Specified scene number not found in script'));
+              updatedText = (intro ? intro + '\n\n' : '') + outChunks.join('\n\n');
+            } else {
+              const outParts = [];
+              if (intro) outParts.push(await editChunkWithAI(intro, 'This is the intro / title / character list header.'));
+              for (let i = 0; i < chunks.length; i += 14) {
+                const batch = chunks.slice(i, i + 14).join('\n\n');
+                outParts.push(await editChunkWithAI(batch));
+              }
+              updatedText = outParts.join('\n\n');
+            }
+          } else {
+            updatedText = await editChunkWithAI(activeText);
+          }
+        }
+
+        if (isActsMode) {
+          proj.acts[actKey] = updatedText;
+          combineActsToScriptText(proj);
+        } else {
+          proj.scriptText = updatedText;
+        }
+        scriptQuickEditVal = '';
+        await dbPutProject(proj);
+        showToast(tr('✨ แก้ไขบทตามคำสั่งเรียบร้อยแล้ว (กด ↺ คืนข้อความเดิม ได้)', '✨ Script updated (use ↺ Undo Draft to revert)'));
+      } catch (err) {
+        showToast(tr('แก้ไขบทไม่สำเร็จ: ', 'Quick edit failed: ') + (err?.message || err));
+      } finally {
+        isQuickEditingScript = false;
+        render();
+      }
+    }
+
     function restorePrevScriptDraft() {
       const proj = getActiveProject();
       ensureProjectActs(proj);
+      const hadRenameSnap = restoreRenameSnapshot(proj);
       if (proj.scriptMode === 'acts') {
         const actKey = `act${proj.activeAct || 1}`;
         const k = `${proj.id}_${actKey}`;
@@ -2338,16 +2858,18 @@ ${rawIdea}`;
           combineActsToScriptText(proj);
           dbPutProject(proj);
           render();
-          showToast(tr(`↺ คืนข้อความองก์ที่ ${proj.activeAct || 1} แล้ว`, `↺ Restored Act ${proj.activeAct || 1}`));
+          showToast(tr(`↺ คืนข้อความองก์ที่ ${proj.activeAct || 1}${hadRenameSnap ? ' + ชื่อเดิมในสตอรี่บอร์ด' : ''} แล้ว`, `↺ Restored Act ${proj.activeAct || 1}`));
           return;
         }
       }
-      if (_prevScriptDrafts[proj.id] === undefined) return;
-      proj.scriptText = _prevScriptDrafts[proj.id];
-      delete _prevScriptDrafts[proj.id];
+      if (_prevScriptDrafts[proj.id] === undefined && !hadRenameSnap) return;
+      if (_prevScriptDrafts[proj.id] !== undefined) {
+        proj.scriptText = _prevScriptDrafts[proj.id];
+        delete _prevScriptDrafts[proj.id];
+      }
       dbPutProject(proj);
       render();
-      showToast(tr('↺ คืนข้อความบทก่อนหน้าแล้ว', '↺ Restored previous script text'));
+      showToast(tr(`↺ คืนข้อความบท${hadRenameSnap ? ' + ชื่อตัวละคร/ช็อต' : ''}ก่อนหน้าแล้ว`, '↺ Restored previous script & names'));
     }
 
     function loadExistingShotsIntoScriptText() {
@@ -4492,10 +5014,15 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             <span class="text-zinc-300 font-medium">${isActsMode ? tr(`📝 บทเฉพาะ "องก์ที่ ${curAct}" (${actMetaList[curAct - 1].sub})`, `📝 Script for Act ${curAct} (${actMetaList[curAct - 1].sub})`) : tr('พิมพ์ไอเดีย คีย์เวิร์ด หรือบทหนัง (รองรับภาษาไทย)', 'Write your story idea, keywords, or script')}</span>
             <div class="flex items-center gap-1.5">
               ${hasPrevDraft ? `<button type="button" onclick="restorePrevScriptDraft()" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px]">${tr('↺ คืนข้อความเดิม', '↺ Undo Draft')}</button>` : ''}
-              <button onclick="startVoiceThai()" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">${tr('🎙️ พูดใส่ไมค์', '🎙️ Voice Input')}</button>
+              <button type="button" id="voiceScriptBtn" onclick="startVoiceThai()" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">${tr('🎙️ พูดใส่ไมค์', '🎙️ Voice Input')}</button>
             </div>
           </div>
           <textarea rows="12" oninput="updateScriptText(this.value)" placeholder="${isActsMode ? tr(`พิมพ์โครงเรื่องหรือเหตุการณ์ของ "องก์ที่ ${curAct}" ที่นี่... หรือกด "✍️ ขั้นที่ 1" ด้านล่างเพื่อให้ AI เขียนต่อจากองก์ก่อนหน้าให้อัตโนมัติ`, `Write notes or script for Act ${curAct}, or click Step 1 below to AI-draft it in continuity...`) : tr('พิมพ์เรื่องย่อ ไอเดีย หรือคีย์เวิร์ดสั้น ๆ แล้วกด "AI แต่งบท & แตกซีนให้ดูก่อน" ด้านล่างได้เลย...', 'Enter your story idea or brief, then click "AI Draft Script & Scenes" below...')}" class="w-full bg-transparent text-sm text-zinc-100 leading-relaxed focus:outline-none resize-y">${esc(activeText)}</textarea>
+          <div id="scriptQuickEditBar" class="${activeText.trim() ? '' : 'hidden '}pt-2 border-t border-zinc-800/70 flex items-center gap-1.5">
+            <input id="scriptQuickEditInput" type="text" value="${esc(scriptQuickEditVal)}" oninput="scriptQuickEditVal=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();applyScriptQuickEdit();}" placeholder="${tr('✨ สั่งแก้บทเช่น: เปลี่ยนชื่อ ท็อป เป็น ก้อง, เปลี่ยนฉากซีน 2 เป็นร้านกาแฟ...', '✨ Quick edit prompt: rename Top to Mint, change Scene 2 location to café...')}" class="flex-1 min-w-0 bg-[#09090c] border border-zinc-700/80 focus:border-sky-400 rounded-xl px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none" />
+            <button type="button" id="voiceQuickEditBtn" onclick="startVoiceScriptQuickEdit()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs shrink-0 transition" title="${tr('พูดคำสั่งแก้ไขบท', 'Voice edit instruction')}">🎙️</button>
+            <button type="button" id="scriptQuickEditBtn" ${(isQuickEditingScript || isDraftingScript) ? 'disabled' : ''} onclick="applyScriptQuickEdit()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-semibold shrink-0 disabled:opacity-50 transition">${isQuickEditingScript ? tr('⏳ กำลังแก้...', '⏳ Editing...') : tr('✨ แก้บท', '✨ Edit')}</button>
+          </div>
           ${proj.shots.length ? `<div class="pt-1 border-t border-zinc-800/70 flex items-center justify-between gap-2">
             <span class="text-[11px] text-zinc-500">${tr(`มีบทพูดและภาพอยู่แล้ว ${proj.shots.length} ช็อต`, `${proj.shots.length} existing shots saved`)}</span>
             <button type="button" onclick="loadExistingShotsIntoScriptText()" class="text-[11px] text-sky-300 hover:text-sky-200 underline">${tr(`📋 ดึงบทพูดจาก ${proj.shots.length} ช็อตเดิมมาแสดง/แก้ที่นี่`, `📋 Load ${proj.shots.length} existing shots here`)}</button>
@@ -4697,7 +5224,10 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                 </div>
                 <div class="p-3.5 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <div class="text-sm font-semibold text-white truncate">👤 ${esc(c.name)} <span class="text-xs text-zinc-500 font-normal">• ${esc(c.role)}</span></div>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <div class="text-sm font-semibold text-white truncate">👤 ${esc(c.name)} <span class="text-xs text-zinc-500 font-normal">• ${esc(c.role)}</span></div>
+                      <button type="button" onclick="renameAssetName('character','${c.id}')" class="px-1.5 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] text-zinc-300 shrink-0" title="${tr('เปลี่ยนชื่อตัวละครนี้ทั้งบท + แท็ก + ทุกช็อต', 'Rename across script, tags & all shots')}">✏️</button>
+                    </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       <button type="button" onclick="toggleAssetAiCmdPeek('character','${c.id}')" class="px-2 py-0.5 rounded-full ${c._showAiCmd ? 'bg-violet-500/25 border-violet-400 text-violet-200 font-semibold' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-violet-300'} border text-[10px] transition" title="${tr('ดูคำสั่ง Prompt และข้อมูลที่จะส่งให้ Gemini', 'Inspect exact Gemini AI command')}">🤖 ${tr('เช็กคำสั่ง AI', 'AI Cmd')}</button>
                       <button onclick="removeAsset('character','${c.id}')" class="text-xs text-zinc-500 hover:text-rose-400">${tr('ลบ', 'Delete')}</button>
@@ -4705,6 +5235,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                   </div>
                   ${renderAssetAiCmdPeek(proj, 'character', c)}
                   <textarea rows="2" oninput="editAssetDesc('character','${c.id}',this.value)" class="w-full bg-[#09090c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 resize-none">${esc(c.description)}</textarea>
+                  ${renderCharacterVoiceControls(c)}
                   ${renderCardModelSelect(c.modelOverride || '', `setAssetModel('character','${c.id}',this.value)`)}
                   <div class="flex gap-2">
                     <button ${c.isGenerating?'disabled':''} onclick="generateCharacter('${c.id}')" class="flex-1 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 disabled:opacity-50">✨ ${c.imageDataUrl ? tr('เจน Sheet ใหม่', 'Regenerate Sheet') : tr('สร้าง Character Sheet', 'Generate Sheet')}</button>
@@ -5341,21 +5872,13 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             : tr('📄 ยังไม่พบหัวข้อ "ซีนที่ 1, 2..." ในบท', '📄 No numbered scenes detected yet');
         }
       }
+      const qBar = document.getElementById('scriptQuickEditBar');
+      if (qBar) qBar.classList.toggle('hidden', !String(v || '').trim());
       dbPutProject(p);
     }
 
     function startVoiceThai() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { showToast(tr('เบราว์เซอร์นี้ไม่รองรับไมค์ถอดเสียง', 'Speech recognition is not supported in this browser')); return; }
-      const r = new SR();
-      const voiceMeta = getUiLangMeta(settings.lang);
-      r.lang = voiceMeta.speech || 'en-US';
-      showToast(tr('🎙️ กำลังฟังเสียงภาษาไทย...', `🎙️ Listening (${voiceMeta.nativeName})...`));
-      r.onresult = (e) => {
-        const txt = e.results[0]?.[0]?.transcript || '';
-        if (txt) { const p = getActiveProject(); p.scriptText = (p.scriptText ? p.scriptText + '\n' : '') + txt; dbPutProject(p); render(); }
-      };
-      r.start();
+      toggleVoiceCapture('script');
     }
 
     function openAddAsset(kind) {
@@ -5399,6 +5922,131 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       else if (kind === 'prop') p.props = (p.props || []).filter(x => x.id !== id);
       else p.locations = p.locations.filter(x => x.id !== id);
       dbPutProject(p); render();
+    }
+
+    const VOICE_TONE_PRESETS = {
+      auto: { labelTh: '🎭 มาตรฐาน (ปกติ)', labelEn: '🎭 Default', pitch: 1.0, rate: 1.0 },
+      male: { labelTh: '👨 ชาย (เสียงทุ้ม)', labelEn: '👨 Male (Deep)', pitch: 0.78, rate: 0.98 },
+      deep_male: { labelTh: '🧔 ชายเข้ม (ทุ้มลึก)', labelEn: '🧔 Deep Male', pitch: 0.64, rate: 0.94 },
+      female: { labelTh: '👩 หญิง (เสียงใส)', labelEn: '👩 Female (Bright)', pitch: 1.24, rate: 1.02 },
+      child_bot: { labelTh: '🧒 เด็ก/หุ่นจิ๋ว (เสียงสูง)', labelEn: '🧒 Youth / Bot', pitch: 1.42, rate: 1.06 },
+      elder: { labelTh: '👴 อาวุโส (ช้า หนักแน่น)', labelEn: '👴 Elder (Calm)', pitch: 0.74, rate: 0.86 }
+    };
+
+    function getAvailableSpeechVoices() {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+      try {
+        const list = window.speechSynthesis.getVoices() || [];
+        const uiPrefix = (settings.lang || 'th').split('-')[0].toLowerCase();
+        return [...list].sort((a, b) => {
+          const al = (a.lang || '').toLowerCase();
+          const bl = (b.lang || '').toLowerCase();
+          const am = al.startsWith(uiPrefix) ? 0 : (al.startsWith('th') ? 1 : (al.startsWith('en') ? 2 : 3));
+          const bm = bl.startsWith(uiPrefix) ? 0 : (bl.startsWith('th') ? 1 : (bl.startsWith('en') ? 2 : 3));
+          if (am !== bm) return am - bm;
+          return (a.name || '').localeCompare(b.name || '');
+        });
+      } catch {
+        return [];
+      }
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        if (step === 'assets') render();
+      };
+    }
+
+    function renderCharacterVoiceControls(c) {
+      const presetKey = VOICE_TONE_PRESETS[c.voicePreset] ? c.voicePreset : 'auto';
+      const voices = getAvailableSpeechVoices();
+      const voiceOpts = [
+        `<option value="">${tr('🌐 เสียงเครื่องอัตโนมัติ (Auto)', '🌐 System Auto Voice')}</option>`,
+        ...voices.map(v => `<option value="${esc(v.name)}" ${c.voiceName === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`)
+      ].join('');
+      const presetOpts = Object.entries(VOICE_TONE_PRESETS).map(([k, info]) =>
+        `<option value="${k}" ${presetKey === k ? 'selected' : ''}>${tr(info.labelTh, info.labelEn)}</option>`
+      ).join('');
+      return `
+        <div class="p-2.5 rounded-xl bg-[#09090c] border border-zinc-800/90 space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-zinc-300 font-medium">🎙️ ${tr('เสียงพากย์พรีวิว (ฟรี 0฿)', 'Preview Voice (Free)')}</span>
+            <button type="button" onclick="testCharacterVoice('${c.id}')" class="px-2.5 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-sky-200 font-medium transition">🔊 ${tr('ทดลองฟัง', 'Test Voice')}</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select onchange="setCharacterVoiceField('${c.id}','voicePreset',this.value)" class="w-full bg-[#121217] border border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-zinc-200 focus:outline-none focus:border-sky-400">${presetOpts}</select>
+            <select onchange="setCharacterVoiceField('${c.id}','voiceName',this.value)" class="w-full bg-[#121217] border border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-zinc-200 truncate focus:outline-none focus:border-sky-400">${voiceOpts}</select>
+          </div>
+        </div>`;
+    }
+
+    function setCharacterVoiceField(charId, field, value) {
+      const p = getActiveProject();
+      const c = (p.characters || []).find(x => x.id === charId);
+      if (!c) return;
+      c[field] = value;
+      dbPutProject(p);
+    }
+
+    function buildSpeechUtteranceForChar(text, charObj, fallbackLang) {
+      const u = new SpeechSynthesisUtterance(text);
+      const preset = VOICE_TONE_PRESETS[charObj?.voicePreset] || VOICE_TONE_PRESETS.auto;
+      u.pitch = preset.pitch;
+      u.rate = preset.rate;
+      const voices = getAvailableSpeechVoices();
+      const targetLang = looksThai(text) ? 'th-TH' : (fallbackLang || getUiLangMeta(settings.lang).speech || 'en-US');
+      u.lang = targetLang;
+      if (charObj?.voiceName) {
+        const picked = voices.find(v => v.name === charObj.voiceName);
+        if (picked) { u.voice = picked; u.lang = picked.lang || targetLang; }
+      } else if (voices.length) {
+        const langBase = targetLang.split('-')[0].toLowerCase();
+        const autoVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith(langBase));
+        if (autoVoice) u.voice = autoVoice;
+      }
+      return u;
+    }
+
+    function testCharacterVoice(charId) {
+      if (!('speechSynthesis' in window)) {
+        showToast(tr('เบราว์เซอร์นี้ไม่รองรับเสียงสังเคราะห์ (SpeechSynthesis)', 'Speech synthesis is not supported in this browser'));
+        return;
+      }
+      const p = getActiveProject();
+      const c = (p.characters || []).find(x => x.id === charId);
+      if (!c) return;
+      try { window.speechSynthesis.cancel(); } catch {}
+      const cleanName = (c.name || '').replace(/\s*\([^)]*\)/g, '').trim() || c.name;
+      const sample = isEn()
+        ? `Hello, I am ${cleanName}. Testing character voice preview.`
+        : `สวัสดีครับ ทดสอบเสียงตัวละคร ${cleanName} สำหรับหน้าพรีวิว`;
+      const u = buildSpeechUtteranceForChar(sample, c);
+      window.speechSynthesis.speak(u);
+      showToast(`🔊 ${c.name} (${tr((VOICE_TONE_PRESETS[c.voicePreset] || VOICE_TONE_PRESETS.auto).labelTh, (VOICE_TONE_PRESETS[c.voicePreset] || VOICE_TONE_PRESETS.auto).labelEn)})`);
+    }
+
+    async function renameAssetName(kind, id) {
+      const p = getActiveProject();
+      const list = kind === 'character' ? p.characters : (kind === 'prop' ? (p.props || []) : p.locations);
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      const newVal = window.prompt(tr(`เปลี่ยนชื่อ "${item.name}" เป็น (จะอัปเดตทั้งบท + แท็ก + ทุกช็อตโดยไม่กระทบภาพเดิม):`, `Rename "${item.name}" to (syncs script, tags & all shots without touching images):`), item.name);
+      if (!newVal || !newVal.trim() || newVal.trim() === item.name) return;
+      const oldName = item.name;
+      const newName = newVal.trim();
+      _prevScriptDrafts[p.id] = p.scriptText || '';
+      const scriptRes = replaceTokenSafe(p.scriptText || '', oldName, newName);
+      if (scriptRes.count > 0) p.scriptText = scriptRes.updated;
+      ensureProjectActs(p);
+      ['act1', 'act2', 'act3'].forEach(k => {
+        const ar = replaceTokenSafe(p.acts[k] || '', oldName, newName);
+        if (ar.count > 0) p.acts[k] = ar.updated;
+      });
+      const cascade = syncRenameAcrossProjectAssetsAndShots(p, oldName, newName);
+      item.name = newName;
+      await dbPutProject(p);
+      render();
+      showToast(tr(`✨ เปลี่ยน "${oldName}" → "${newName}" ทั้ง Asset + บท (${scriptRes.count}) + ${cascade.shotsUpdated} ช็อตแล้ว (ภาพเดิมอยู่ครบ 100%)`, `✨ Renamed "${oldName}" → "${newName}" (${cascade.shotsUpdated} shots synced)`));
     }
 
     function editAssetDesc(kind, id, val) {
@@ -12319,18 +12967,81 @@ Return ONLY valid JSON:
       r.readAsText(f);
     }
 
-    let animIdx = 0, animTimer = null, animIsPlaying = false;
+    let animIdx = 0, animTimer = null, animIsPlaying = false, animSoundOn = true, animSpeakEpoch = 0;
+    function stopAnimaticSpeech() {
+      animSpeakEpoch++;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      const metaEl = document.getElementById('animaticMeta');
+      if (metaEl) { metaEl.textContent = ''; metaEl.classList.add('hidden'); }
+    }
+    function updateAnimSoundBtnUI() {
+      const btn = document.getElementById('animSoundToggleBtn');
+      if (!btn) return;
+      btn.textContent = animSoundOn ? tr('🔊 เสียง: เปิด', '🔊 Sound: ON') : tr('🔇 เสียง: ปิด', '🔇 Sound: OFF');
+      btn.className = animSoundOn
+        ? 'px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs text-emerald-200 font-medium'
+        : 'px-2.5 py-1 rounded-full bg-zinc-800 border border-zinc-700 text-xs text-zinc-400 font-medium';
+    }
+    function toggleAnimaticSound() {
+      animSoundOn = !animSoundOn;
+      updateAnimSoundBtnUI();
+      if (!animSoundOn) {
+        stopAnimaticSpeech();
+        if (animIsPlaying) scheduleAnimaticNext();
+      } else if (animIsPlaying) {
+        scheduleAnimaticNext();
+      }
+      showToast(animSoundOn ? tr('🔊 เปิดเสียงพากย์พรีวิวแล้ว', '🔊 Preview voice ON') : tr('🔇 ปิดเสียงพากย์พรีวิวแล้ว', '🔇 Preview voice OFF'));
+    }
+    function parseAnimaticDialogueForShot(proj, shot) {
+      const raw = String(shot?.dialogue || '').trim();
+      if (!raw) return null;
+      // Ignore pure parenthetical SFX like (เสียงฝีเท้า...)
+      if (/^\([^)]*\)$/.test(raw)) return null;
+      let speakerName = '';
+      let spokenText = raw;
+      const m = raw.match(/^\s*([^:：\n]{1,36})[:：]\s*(.+)$/s);
+      if (m) {
+        speakerName = m[1].replace(/[*_]/g, '').trim();
+        spokenText = m[2].trim();
+      }
+      spokenText = spokenText.replace(/\([^)]*\)/g, ' ').replace(/^["'“”]+|["'“”]+$/g, '').replace(/\s+/g, ' ').trim();
+      if (!spokenText) return null;
+      const chars = proj.characters || [];
+      let charObj = null;
+      if (speakerName) {
+        const sn = speakerName.toLowerCase();
+        charObj = chars.find(c => {
+          const cn = (c.name || '').toLowerCase();
+          const cnShort = cn.replace(/\s*\([^)]*\)/g, '').trim();
+          return cn === sn || cnShort === sn || cn.includes(sn) || sn.includes(cnShort);
+        }) || null;
+      }
+      if (!charObj && Array.isArray(shot.characterIds) && shot.characterIds.length) {
+        charObj = chars.find(c => c.id === shot.characterIds[0]) || null;
+      }
+      return { spokenText, charObj, displaySpeaker: speakerName || charObj?.name || '' };
+    }
     function openAnimatic() {
       const p = getActiveProject();
       if (!p.shots.length) { showToast('ยังไม่มีช็อตในสตอรี่บอร์ด'); return; }
-      animIdx = 0; openModal('animaticModal'); renderAnimatic(); playAnimatic();
+      animIdx = 0; openModal('animaticModal'); updateAnimSoundBtnUI(); renderAnimatic(); playAnimatic();
     }
     function renderAnimatic() {
       const p = getActiveProject();
       const s = p.shots[animIdx] || p.shots[0];
-      document.getElementById('animaticStage').innerHTML = s.imageDataUrl ? `<img src="${s.imageDataUrl}" class="w-full h-full object-cover" />` : `<div class="text-xs text-zinc-500">ช็อต ${esc(formatShotCode(s))} ยังไม่มีภาพ</div>`;
+      const stageEl = document.getElementById('animaticStage');
+      if (stageEl) {
+        const aspectCls = p.aspectRatio === '9:16'
+          ? 'aspect-[9/16] max-h-[58vh] w-auto mx-auto'
+          : (p.aspectRatio === '1:1' ? 'aspect-square max-h-[58vh] w-auto mx-auto' : 'w-full aspect-video');
+        stageEl.className = `rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 flex items-center justify-center ${aspectCls}`;
+        stageEl.innerHTML = s.imageDataUrl ? `<img src="${s.imageDataUrl}" class="w-full h-full object-cover" />` : `<div class="text-xs text-zinc-500">${tr('ช็อต', 'Shot')} ${esc(formatShotCode(s))} ${tr('ยังไม่มีภาพ', 'No image yet')}</div>`;
+      }
       const metaEl = document.getElementById('animaticMeta');
-      if (metaEl) metaEl.textContent = '';
+      if (metaEl) { metaEl.textContent = ''; metaEl.classList.add('hidden'); }
       const durBadge = document.getElementById('animaticDurationBadge');
       if (durBadge) {
         const curSec = parseShotDurationSec(s.duration);
@@ -12344,16 +13055,56 @@ Return ONLY valid JSON:
     }
     function scheduleAnimaticNext() {
       clearTimeout(animTimer);
+      stopAnimaticSpeech();
       if (!animIsPlaying) return;
       const p = getActiveProject();
       const s = p.shots[animIdx] || p.shots[0];
       const ms = parseShotDurationSec(s?.duration) * 1000;
-      animTimer = setTimeout(() => {
-        if (!animIsPlaying) return;
+      const epoch = ++animSpeakEpoch;
+
+      let minTimeDone = false;
+      let speechDone = true;
+      let safetyTimer = null;
+      const tryAdvance = () => {
+        if (!animIsPlaying || epoch !== animSpeakEpoch) return;
+        if (!minTimeDone || !speechDone) return;
+        clearTimeout(safetyTimer);
         const len = getActiveProject().shots.length;
         animIdx = (animIdx + 1) % len;
         renderAnimatic();
         scheduleAnimaticNext();
+      };
+
+      const parsedDlg = (animSoundOn && typeof window !== 'undefined' && 'speechSynthesis' in window)
+        ? parseAnimaticDialogueForShot(p, s)
+        : null;
+      if (parsedDlg) {
+        speechDone = false;
+        const metaEl = document.getElementById('animaticMeta');
+        if (metaEl && parsedDlg.displaySpeaker) {
+          metaEl.textContent = `🗣️ ${parsedDlg.displaySpeaker} • 🔊`;
+          metaEl.classList.remove('hidden');
+        }
+        const finishSpeech = () => {
+          if (epoch !== animSpeakEpoch) return;
+          speechDone = true;
+          if (metaEl) metaEl.classList.add('hidden');
+          tryAdvance();
+        };
+        try {
+          const u = buildSpeechUtteranceForChar(parsedDlg.spokenText, parsedDlg.charObj);
+          u.onend = finishSpeech;
+          u.onerror = finishSpeech;
+          window.speechSynthesis.speak(u);
+          safetyTimer = setTimeout(finishSpeech, Math.max(ms + 5000, 18000));
+        } catch {
+          speechDone = true;
+        }
+      }
+
+      animTimer = setTimeout(() => {
+        minTimeDone = true;
+        tryAdvance();
       }, ms);
     }
     function playAnimatic() {
@@ -12367,6 +13118,7 @@ Return ONLY valid JSON:
         animIsPlaying = false;
         clearTimeout(animTimer);
         animTimer = null;
+        stopAnimaticSpeech();
         document.getElementById('animaticPlayBtn').textContent = '▶ เล่นต่อ';
       } else {
         playAnimatic();
@@ -12375,10 +13127,11 @@ Return ONLY valid JSON:
     function stepAnimatic(d) {
       const len = getActiveProject().shots.length;
       animIdx = (animIdx + d + len) % len;
+      stopAnimaticSpeech();
       renderAnimatic();
       if (animIsPlaying) scheduleAnimaticNext();
     }
-    function closeAnimatic() { animIsPlaying = false; clearTimeout(animTimer); animTimer = null; closeModal('animaticModal'); }
+    function closeAnimatic() { animIsPlaying = false; clearTimeout(animTimer); animTimer = null; stopAnimaticSpeech(); closeModal('animaticModal'); }
 
     let toastTimer = null;
     function showToast(msg) {
