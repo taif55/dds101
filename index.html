@@ -260,6 +260,59 @@
     </div>
   </div>
 
+  <!-- MODAL: Confirm Delete Project -->
+  <div id="confirmDeleteProjModal" class="no-print hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-sheet w-full max-w-sm bg-[#121217] border border-rose-500/40 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-9 h-9 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-lg">🗑️</span>
+          <div>
+            <h3 class="text-sm font-semibold text-white" data-th="ยืนยันการลบโปรเจกต์" data-en="Confirm Project Deletion">ยืนยันการลบโปรเจกต์</h3>
+            <p class="text-[11px] text-zinc-400" data-th="กรุณาตรวจสอบชื่อเรื่องก่อนลบถาวร" data-en="Please review before permanent removal">กรุณาตรวจสอบชื่อเรื่องก่อนลบถาวร</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('confirmDeleteProjModal')" class="p-1.5 rounded-full bg-zinc-800 text-zinc-300">✕</button>
+      </div>
+      <div class="p-3 rounded-2xl bg-[#09090c] border border-zinc-800 space-y-1">
+        <div id="confirmDeleteProjTitle" class="text-sm font-semibold text-white break-words"></div>
+        <div id="confirmDeleteProjMeta" class="text-[11px] text-zinc-400"></div>
+      </div>
+      <p class="text-[11px] text-rose-300/90 leading-relaxed" data-th="คำเตือน: บท ตัวละคร ฉาก และภาพทั้งหมดในโปรเจกต์นี้จะถูกลบออกจากเครื่องถาวร (หากยังต้องการเก็บไว้ แนะนำกดสร้างไฟล์ .json สำรองก่อนลบ)" data-en="Warning: Script, characters, locations, and all images in this project will be permanently deleted from this browser.">คำเตือน: บท ตัวละคร ฉาก และภาพทั้งหมดในโปรเจกต์นี้จะถูกลบออกจากเครื่องถาวร (หากยังต้องการเก็บไว้ แนะนำกดสร้างไฟล์ .json สำรองก่อนลบ)</p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeModal('confirmDeleteProjModal')" class="flex-1 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition" data-th="ยกเลิก" data-en="Cancel">ยกเลิก</button>
+        <button type="button" onclick="executeConfirmedProjectDelete()" class="flex-1 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition shadow" data-th="🗑️ ยืนยันลบถาวร" data-en="🗑️ Delete Permanently">🗑️ ยืนยันลบถาวร</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Sync Script Changes to Storyboard (Chronological Insert + Highlight Removed Scenes) -->
+  <div id="syncScenesModal" class="no-print hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div class="animate-sheet w-full max-w-lg bg-[#121217] border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 flex flex-col gap-3 max-h-[88vh] overflow-hidden">
+      <div class="w-10 h-1 rounded-full bg-zinc-700 mx-auto sm:hidden shrink-0"></div>
+      <div class="flex items-start justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-semibold text-white">🔄 ซิงก์บทที่แก้เข้า Storyboard (ไม่ทับภาพเดิม)</h3>
+          <p class="text-[11px] text-zinc-400">แทรกเฉพาะซีนที่เพิ่มใหม่ให้ตรงลำดับเหตุการณ์ และไฮไลต์ช็อตที่ถูกตัดออกด้วยกรอบสีเหลือง</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="scrollSyncModal('bottom')" title="เลื่อนลงไปล่างสุด" class="px-2.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/60 text-sky-200 text-[11px] font-semibold transition">⬇️ ล่างสุด</button>
+          <button type="button" onclick="closeModal('syncScenesModal')" class="p-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300">✕</button>
+        </div>
+      </div>
+      <div id="syncScenesSummaryPill" class="p-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/40 text-[11px] text-emerald-200 leading-snug shrink-0"></div>
+      <div id="syncScenesScrollArea" class="flex-1 min-h-0 overflow-y-auto pr-1.5 space-y-3">
+        <div id="syncScenesBody" class="space-y-3 text-xs"></div>
+        <div id="syncScenesBackTopWrap" class="hidden pt-1 text-center">
+          <button type="button" onclick="scrollSyncModal('top')" class="px-3 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] text-zinc-300">⬆️ กลับขึ้นบนสุด</button>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2 border-t border-zinc-800 shrink-0">
+        <button type="button" onclick="closeModal('syncScenesModal')" class="px-4 py-2.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">ยกเลิก</button>
+        <button id="syncScenesConfirmBtn" type="button" onclick="confirmApplySyncedNewShots()" class="flex-1 py-2.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition">✅ ยืนยันอัปเดตเข้า Storyboard</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Export -->
   <div id="exportModal" class="no-print hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
     <div class="animate-sheet w-full max-w-md bg-[#121217] border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 space-y-3">
@@ -500,8 +553,11 @@
   <!-- MODAL: Animatic -->
   <div id="animaticModal" class="no-print hidden fixed inset-0 z-50 bg-black flex flex-col">
     <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-900">
-      <span class="text-xs font-semibold text-zinc-200">▶ Animatic Preview</span>
-      <button onclick="closeAnimatic()" class="px-3 py-1 rounded-full bg-zinc-800 text-xs text-white">ปิด</button>
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-xs font-semibold text-zinc-200">▶ Animatic Preview</span>
+        <span id="animaticDurationBadge" class="text-[11px] font-mono text-zinc-400 truncate"></span>
+      </div>
+      <button onclick="closeAnimatic()" class="px-3 py-1 rounded-full bg-zinc-800 text-xs text-white shrink-0">ปิด</button>
     </div>
     <div class="flex-1 flex flex-col items-center justify-center px-4 py-5 max-w-2xl mx-auto w-full space-y-4">
       <div id="animaticStage" class="w-full rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-950 flex items-center justify-center aspect-video"></div>
@@ -587,15 +643,33 @@
 
     function openDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains('projects')) {
-            db.createObjectStore('projects', { keyPath: 'id' });
-          }
-        };
-        req.onsuccess = () => { idb = req.result; resolve(idb); };
-        req.onerror = () => reject(req.error);
+        try {
+          let settled = false;
+          const req = indexedDB.open(DB_NAME, 1);
+          const timer = setTimeout(() => {
+            if (!settled) { settled = true; reject(new Error('IndexedDB open timeout')); }
+          }, 5000);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('projects')) {
+              db.createObjectStore('projects', { keyPath: 'id' });
+            }
+          };
+          req.onblocked = () => {
+            console.warn('IndexedDB open blocked by another tab');
+          };
+          req.onsuccess = () => {
+            clearTimeout(timer);
+            idb = req.result;
+            if (!settled) { settled = true; resolve(idb); }
+          };
+          req.onerror = () => {
+            clearTimeout(timer);
+            if (!settled) { settled = true; reject(req.error || new Error('IndexedDB open failed')); }
+          };
+        } catch (err) {
+          reject(err);
+        }
       });
     }
 
@@ -612,25 +686,57 @@
 
     function dbGetAllProjects() {
       return new Promise((resolve) => {
-        const tx = idb.transaction('projects', 'readonly');
-        const req = tx.objectStore('projects').getAll();
-        req.onsuccess = () => {
-          const cleaned = (req.result || [])
-            .map(p => sanitizeProjectForStorage(p))
-            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-          resolve(cleaned);
-        };
-        req.onerror = () => resolve([]);
+        try {
+          if (!idb) { resolve([]); return; }
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              console.warn('dbGetAllProjects timeout');
+              resolve([]);
+            }
+          }, 6000);
+          const tx = idb.transaction('projects', 'readonly');
+          const req = tx.objectStore('projects').getAll();
+          req.onsuccess = () => {
+            clearTimeout(timer);
+            if (settled) return;
+            settled = true;
+            try {
+              const cleaned = (req.result || [])
+                .map(p => sanitizeProjectForStorage(p))
+                .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              resolve(cleaned);
+            } catch (err) {
+              console.error('dbGetAllProjects map error:', err);
+              resolve([]);
+            }
+          };
+          req.onerror = () => { clearTimeout(timer); if (!settled) { settled = true; resolve([]); } };
+          tx.onerror = () => { clearTimeout(timer); if (!settled) { settled = true; resolve([]); } };
+          tx.onabort = () => { clearTimeout(timer); if (!settled) { settled = true; resolve([]); } };
+        } catch (err) {
+          console.error('dbGetAllProjects error:', err);
+          resolve([]);
+        }
       });
     }
 
     function dbPutProject(proj) {
       const clean = sanitizeProjectForStorage(proj);
       proj.updatedAt = clean.updatedAt;
-      return new Promise((resolve) => {
-        const tx = idb.transaction('projects', 'readwrite');
-        tx.objectStore('projects').put(clean);
-        tx.oncomplete = () => resolve();
+      return new Promise((resolve, reject) => {
+        try {
+          if (!idb) { resolve(); return; }
+          const tx = idb.transaction('projects', 'readwrite');
+          const req = tx.objectStore('projects').put(clean);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error || req.error || new Error('IndexedDB save failed'));
+          tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted (storage may be full)'));
+          req.onerror = () => reject(req.error || new Error('IndexedDB write rejected'));
+        } catch (err) {
+          reject(err);
+        }
       });
     }
 
@@ -968,6 +1074,17 @@
     let sbView = 'feed';
     let carouselIdx = 0;
     let isAnalyzing = false;
+    let isSyncingScriptDiff = false;
+    let _pendingSyncPlan = null;
+    let isDraftingScript = false;
+    let isOrganizingActs = false;
+    let autoBatchStatus = null;
+    let stopAutoBatchRequested = false;
+    function requestStopAutoBatch() {
+      stopAutoBatchRequested = true;
+      showToast(tr('⏹️ จะหยุดหลังจบช่วงที่กำลังทำอยู่นี้...', '⏹️ Stopping after the current part finishes...'));
+    }
+    const _prevScriptDrafts = {};
     let isBatchGen = false;
     let addAssetKind = 'character';
 
@@ -1207,7 +1324,7 @@
           : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
 
         const ctrl = new AbortController();
-        const tId = setTimeout(() => ctrl.abort(), options.isImage ? 75000 : 28000);
+        const tId = setTimeout(() => ctrl.abort(), options.timeoutMs || (options.isImage ? 75000 : 60000));
         let res;
         try {
           res = await fetch(url, {
@@ -1283,27 +1400,311 @@
     function activeTextModel() { return settings.customTextModel.trim() || settings.textModel; }
     function activeImageModel() { return settings.customImageModel.trim() || settings.imageModel; }
 
-    async function analyzeScript() {
+    function parseShotDurationSec(durStr) {
+      const m = String(durStr || '').match(/(\d+(?:\.\d+)?)/);
+      const sec = m ? parseFloat(m[1]) : 5;
+      return Math.max(1, Math.min(60, sec || 5));
+    }
+
+    function formatSecMinTh(totalSec) {
+      const s = Math.max(0, Math.round(totalSec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      if (isEn()) {
+        if (m <= 0) return `${rem}s`;
+        return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
+      }
+      if (m <= 0) return `${rem} วิ`;
+      return rem > 0 ? `${m} นาที ${rem} วิ` : `${m} นาที`;
+    }
+
+    function getEffectiveSceneTarget(proj) {
+      const exactScenes = parseInt(proj?.targetExactScenes || 0, 10) || 0;
+      const durMin = parseFloat(proj?.targetDurationMin || 0) || 0;
+      if (exactScenes > 0) {
+        const avgSec = Math.round(exactScenes * 6.5);
+        return {
+          hasDurationTarget: false,
+          hasExactScenes: true,
+          exactScenes,
+          durMin: 0,
+          minCuts: exactScenes,
+          maxCuts: exactScenes,
+          rangeStr: `${exactScenes}`,
+          labelTh: `${exactScenes} ซีน (~${formatSecMinTh(avgSec)} • ซีนละ 5–8 วิ)`,
+          labelEn: `${exactScenes} scenes (~${formatSecMinTh(avgSec)} • 5–8s each)`
+        };
+      }
+      if (durMin > 0) {
+        const totalSec = durMin * 60;
+        const minCuts = Math.max(3, Math.floor(totalSec / 8));
+        const maxCuts = Math.max(minCuts + 1, Math.ceil(totalSec / 5));
+        return {
+          hasDurationTarget: true,
+          hasExactScenes: false,
+          exactScenes: 0,
+          durMin,
+          minCuts,
+          maxCuts,
+          rangeStr: `${minCuts}-${maxCuts}`,
+          labelTh: `~${durMin} นาที (${minCuts}–${maxCuts} ซีน • ซีนละ 5–8 วิ)`,
+          labelEn: `~${durMin} min (${minCuts}–${maxCuts} scenes • 5–8s each)`
+        };
+      }
+      const r = proj?.targetSceneRange || '12-16';
+      const [a, b] = r.split('-').map(n => parseInt(n, 10) || 12);
+      const avgSec = Math.round(((a + b) / 2) * 6.5);
+      return {
+        hasDurationTarget: false,
+        hasExactScenes: false,
+        exactScenes: 0,
+        durMin: 0,
+        minCuts: a,
+        maxCuts: b,
+        rangeStr: `${a}-${b}`,
+        labelTh: `${a}–${b} ซีน (ความยาวรวม ~${formatSecMinTh(avgSec)})`,
+        labelEn: `${a}–${b} scenes (~${formatSecMinTh(avgSec)} total)`
+      };
+    }
+
+    function countScenesInScriptText(text) {
+      if (!text || !text.trim()) return 0;
+      const matches = text.match(/(?:^|\n)\s*(?:[-*#]+\s*)?(?:ซีน(?:ที่)?|Scene|SHOT)\s*\d+/gi);
+      return matches ? matches.length : 0;
+    }
+
+    function computeAutoStoryParts(proj) {
+      const info = getEffectiveSceneTarget(proj);
+      const midCuts = Math.round((info.minCuts + info.maxCuts) / 2);
+      const numParts = info.maxCuts <= 16 ? 1 : Math.max(2, Math.min(24, Math.ceil(midCuts / 14)));
+      const midCycle = [
+        ['🧭', tr('ทดลอง & เผชิญปัญหา', 'Exploration & Trials')],
+        ['🔍', tr('ปมขัดแย้งเข้มข้น', 'Rising Conflict')],
+        ['🌪️', tr('เหตุการณ์บานปลาย', 'Escalation')],
+        ['🛡️', tr('บททดสอบสำคัญ', 'Crucial Test')],
+        ['🚀', tr('เร่งจังหวะเรื่อง', 'Momentum Shift')],
+        ['🎯', tr('จุดเปลี่ยนสำคัญ', 'Turning Point')]
+      ];
+      const parts = [];
+      let curMinStart = 1;
+      let curMaxStart = 1;
+      for (let i = 0; i < numParts; i++) {
+        let icon = '🎬';
+        let role = tr('ดำเนินเรื่อง', 'Story Beat');
+        if (numParts === 1) {
+          icon = '📖';
+          role = tr('ครบจบในชุดเดียว', 'Complete Story');
+        } else if (i === 0) {
+          icon = '🌅';
+          role = tr('ปูเรื่อง & เปิดตัว', 'Opening & Setup');
+        } else if (i === numParts - 1) {
+          icon = '🔥';
+          role = tr('ไคลแมกซ์ & ปิดเรื่อง', 'Climax & Finale');
+        } else if (i === numParts - 2 && numParts >= 4) {
+          icon = '⚡';
+          role = tr('วิกฤต & จุดพลิกผัน', 'Crisis & Twist');
+        } else {
+          const picked = midCycle[(i - 1) % midCycle.length];
+          icon = picked[0];
+          role = picked[1];
+        }
+        const remParts = numParts - i;
+        const pMin = i === numParts - 1 ? Math.max(3, info.minCuts - curMinStart + 1) : Math.max(4, Math.round((info.minCuts - curMinStart + 1) / remParts));
+        const pMax = i === numParts - 1 ? Math.max(pMin + 1, info.maxCuts - curMaxStart + 1) : Math.max(pMin + 1, Math.round((info.maxCuts - curMaxStart + 1) / remParts));
+        const startApprox = Math.round(((curMinStart + curMaxStart) / 2));
+        const midLen = Math.round((pMin + pMax) / 2);
+        const endApprox = i === numParts - 1 ? midCuts : (startApprox + midLen - 1);
+        curMinStart += pMin;
+        curMaxStart += pMax;
+        parts.push({
+          index: i + 1,
+          total: numParts,
+          icon,
+          role,
+          minCuts: pMin,
+          maxCuts: pMax,
+          rangeStr: `${pMin}-${pMax}`,
+          sceneSpanLabel: `ซีน ~${startApprox}–${endApprox}`,
+          headerLine: `=== ${icon} ช่วงที่ ${i + 1}/${numParts}: ${role} ===`
+        });
+      }
+      return { info, numParts, parts };
+    }
+
+    function splitTextIntoSceneChunks(rawText) {
+      const text = (rawText || '').trim();
+      if (!text) return { intro: '', chunks: [] };
+      const sceneLineRe = /\n(?=\s*(?:[-*•#]+\s*|\d+[.)]\s+|\*+)?(?:ซีน(?:ที่)?|Scene|SHOT)\s*\d+)/i;
+      const isSceneRe = /^\s*(?:[-*•#]+\s*|\d+[.)]\s+|\*+)?(?:ซีน(?:ที่)?|Scene|SHOT)\s*\d+/i;
+      const parts = text.split(sceneLineRe).map(x => x.trim()).filter(Boolean);
+      const intro = parts.length && !isSceneRe.test(parts[0]) ? parts.shift() : '';
+      return { intro, chunks: parts.filter(x => isSceneRe.test(x)) };
+    }
+
+    function buildCompactScriptOutline(rawText) {
+      const { chunks } = splitTextIntoSceneChunks(rawText);
+      if (chunks.length >= 2) {
+        return chunks.map(c => c.replace(/\s+/g, ' ').slice(0, 115)).join('\n');
+      }
+      return (rawText || '').trim().split('\n').map(l => l.trim()).filter(Boolean).map(l => l.slice(0, 115)).join('\n');
+    }
+
+    function splitScriptIntoBatchesForAnalyze(rawText, fallbackActNum = null) {
+      const text = (rawText || '').trim();
+      if (!text) return [];
+      const icons = ['🌅', '🧭', '⚡', '🔍', '🌪️', '🔥'];
+      const sliceChunkList = (chunks, intro, labelPrefix, iconOverride, actNumber) => {
+        const out = [];
+        const chunkSize = 14;
+        for (let i = 0; i < chunks.length; i += chunkSize) {
+          const slice = chunks.slice(i, i + chunkSize);
+          const subNo = out.length + 1;
+          out.push({
+            text: (intro && i === 0 ? intro + '\n\n' : '') + slice.join('\n\n'),
+            icon: iconOverride || icons[(subNo - 1) % icons.length],
+            label: chunks.length > chunkSize ? `${labelPrefix} (${subNo}/${Math.ceil(chunks.length / chunkSize)})` : labelPrefix,
+            actNumber
+          });
+        }
+        return out;
+      };
+
+      // 1) Split cleanly by explicit auto-part or act section markers if multiple exist
+      const secRegex = /(?=(?:^|\n)=== [^\n]{2,80} ===)/g;
+      const sections = text.split(secRegex).map(s => s.trim()).filter(Boolean);
+      const headerSections = sections.filter(s => /^=== [^\n]{2,80} ===/.test(s));
+      if (headerSections.length >= 2) {
+        const allBatches = [];
+        sections.forEach((sec, idx) => {
+          const hm = sec.match(/^=== ([^\n]+) ===/);
+          const titleRaw = hm ? hm[1].trim() : `ช่วง ${idx + 1}`;
+          const iconMatch = titleRaw.match(/^([\u{1F300}-\u{1FAFF}\u2600-\u27BF]+)/u);
+          const actM = titleRaw.match(/องก์ที่\s*(\d)/);
+          const partM = titleRaw.match(/ช่วงที่\s*(\d+)/);
+          const baseIcon = iconMatch ? iconMatch[1] : '🎬';
+          const baseLabel = partM ? `ช่วง ${partM[1]}` : (actM ? `องก์ ${actM[1]}` : `ชุด ${idx + 1}`);
+          const actNo = actM ? Number(actM[1]) : fallbackActNum;
+          const { intro, chunks } = splitTextIntoSceneChunks(sec);
+          if (chunks.length > 16) {
+            allBatches.push(...sliceChunkList(chunks, intro, baseLabel, baseIcon, actNo));
+          } else {
+            allBatches.push({ text: sec, icon: baseIcon, label: baseLabel, actNumber: actNo });
+          }
+        });
+        return allBatches;
+      }
+
+      // 2) Otherwise if plain/bulleted script has > 16 numbered scenes, slice into ~14-scene batches
+      const { intro, chunks } = splitTextIntoSceneChunks(text);
+      if (chunks.length > 16) {
+        return sliceChunkList(chunks, intro, 'ช่วง', '', fallbackActNum).map((b, idx) => ({
+          ...b,
+          label: `ช่วง ${idx + 1}`
+        }));
+      }
+      return [{ text, icon: '', label: '', actNumber: fallbackActNum }];
+    }
+
+    function ensureProjectActs(proj) {
+      if (!proj) return;
+      if (!proj.acts || typeof proj.acts !== 'object') proj.acts = { act1: '', act2: '', act3: '' };
+      proj.acts.act1 = proj.acts.act1 || '';
+      proj.acts.act2 = proj.acts.act2 || '';
+      proj.acts.act3 = proj.acts.act3 || '';
+      if (![1, 2, 3].includes(Number(proj.activeAct))) proj.activeAct = 1;
+      if (proj.scriptMode !== 'acts' && proj.scriptMode !== 'single') proj.scriptMode = 'single';
+    }
+
+    function combineActsToScriptText(proj) {
+      ensureProjectActs(proj);
+      const actTitles = [
+        ['act1', '=== องก์ที่ 1: ปูเรื่อง & จุดเริ่มต้น ==='],
+        ['act2', '=== องก์ที่ 2: ทดลองใช้ & เผชิญปัญหา ==='],
+        ['act3', '=== องก์ที่ 3: วิกฤต & บทสรุป ===']
+      ];
+      const parts = actTitles
+        .map(([k, h]) => (proj.acts[k] || '').trim() ? `${h}\n${proj.acts[k].trim()}` : '')
+        .filter(Boolean);
+      proj.scriptText = parts.join('\n\n');
+    }
+
+    function seedActsFromExistingScript(proj) {
+      ensureProjectActs(proj);
+      const hasAnyAct = Boolean((proj.acts.act1 || '').trim() || (proj.acts.act2 || '').trim() || (proj.acts.act3 || '').trim());
+      if (hasAnyAct || !(proj.scriptText || '').trim()) return;
+      const raw = proj.scriptText.trim();
+      const parts = raw.split(/\n(?=\s*(?:#+\s*)?(?:ซีน(?:ที่)?|Scene)\s*\d+)/i).map(x => x.trim()).filter(Boolean);
+      const intro = parts.length && !/^(?:#+\s*)?(?:ซีน(?:ที่)?|Scene)\s*\d+/i.test(parts[0]) ? parts.shift() : '';
+      if (parts.length >= 3) {
+        const c1 = Math.max(1, Math.round(parts.length * 0.30));
+        const c2 = Math.max(1, Math.round(parts.length * 0.40));
+        const a1 = parts.slice(0, c1);
+        const a2 = parts.slice(c1, c1 + c2);
+        const a3 = parts.slice(c1 + c2);
+        proj.acts.act1 = (intro ? intro + '\n\n' : '') + a1.join('\n\n');
+        proj.acts.act2 = a2.join('\n\n');
+        proj.acts.act3 = a3.join('\n\n');
+        combineActsToScriptText(proj);
+      } else {
+        proj.acts.act1 = raw;
+      }
+    }
+
+    function setScriptMode(mode) {
+      const proj = getActiveProject();
+      ensureProjectActs(proj);
+      if (mode === 'acts') {
+        seedActsFromExistingScript(proj);
+        proj.scriptMode = 'acts';
+      } else {
+        combineActsToScriptText(proj);
+        proj.scriptMode = 'single';
+      }
+      dbPutProject(proj);
+      render();
+    }
+
+    function selectScriptAct(actNum) {
+      const proj = getActiveProject();
+      ensureProjectActs(proj);
+      proj.activeAct = [1, 2, 3].includes(Number(actNum)) ? Number(actNum) : 1;
+      dbPutProject(proj);
+      render();
+    }
+
+    async function organizeScriptIntoThreeActsWithAI() {
       if (!requireKey()) return;
       const proj = getActiveProject();
-      if (!proj.scriptText.trim()) return;
-      isAnalyzing = true;
+      ensureProjectActs(proj);
+      const sourceText = (proj.scriptText || '').trim() || [proj.acts.act1, proj.acts.act2, proj.acts.act3].filter(Boolean).join('\n\n').trim();
+      if (!sourceText) {
+        showToast(tr('พิมพ์ไอเดียหรือบทเรื่องก่อนจัด 3 องก์ครับ', 'Enter your story idea or script first'));
+        return;
+      }
+      isOrganizingActs = true;
       render();
       try {
         const styleDir = getStyleDirective(proj);
-        const prompt = `คุณคือผู้กำกับภาพยนตร์และ Storyboard Artist มืออาชีพ
-วิเคราะห์บทเรื่องหรือคีย์เวิร์ดภาษาไทย/อังกฤษนี้ แล้วตอบกลับเป็น JSON เท่านั้นตามรูปแบบ:
-{
-  "title": "ชื่อเรื่องสั้นๆ",
-  "characters": [{"name":"ชื่อ","role":"บทบาท","description":"รายละเอียดหน้าตา ทรงผม เสื้อผ้าชัดเจน"}],
-  "locations": [{"name":"ชื่อสถานที่","description":"รายละเอียดฉาก แสง บรรยากาศ"}],
-  "shots": [{"camera":"Wide Establishing|Medium Close-Up|Close-Up|Over-the-Shoulder|Low Angle","duration":"4s","promptTh":"บรรยายภาพในช็อตนี้เป็นภาษาไทยชัดเจนเพื่อให้ผู้ใช้แก้ไขง่าย","promptEn":"Vivid cinematic English visual prompt for AI image generation","dialogue":"บทพูดหรือเสียงประกอบ","characterNames":["ชื่อตัวละคร"],"locationName":"ชื่อสถานที่"}]
-}
-สไตล์ภาพ: ${styleDir} | สัดส่วน: ${proj.aspectRatio}
-ให้คงภาษาไทยในชื่อเรื่อง ชื่อตัวละคร ฉาก บทพูด และ promptTh ส่วน promptEn ให้เป็นภาษาอังกฤษเชิงภาพยนตร์ที่แม่นยำ สร้าง 4-6 ช็อตที่เล่าเรื่องต่อเนื่อง
+        const targetInfo = getEffectiveSceneTarget(proj);
+        const perActMin = Math.max(4, Math.round(targetInfo.minCuts / 3));
+        const perActMax = Math.max(perActMin + 2, Math.round(targetInfo.maxCuts / 3));
+        const prompt = `คุณคือนักเขียนบทภาพยนตร์มืออาชีพ ช่วยจัดโครงเรื่อง/บทด้านล่างให้แบ่งออกเป็น "3 องก์" อย่างเป็นระบบ พร้อมซอยแต่ละองก์เป็นซีนย่อย (ซีนละ 5–8 วินาที) และบทพูดสั้นกระชับ
 
-=== บทเรื่อง / คีย์เวิร์ด ===
-${proj.scriptText}`;
+กฎการจัด 3 องก์ (รวมเป้าหมาย ${targetInfo.rangeStr} ซีน หรือ ~${perActMin}–${perActMax} ซีนต่อ 1 องก์):
+- act1 (องก์ที่ 1 — ปูเรื่อง & เปิดตัว): แนะนำตัวละคร สถานที่ ปัญหาของตัวเอก และจุดเปลี่ยนเริ่มต้น (ซีนที่ 1–...)
+- act2 (องก์ที่ 2 — ทดลอง & เผชิญอุปสรรค): การใช้ของวิเศษ/การตัดสินใจ ความสนุกสลับปัญหาที่เริ่มบานปลาย (เรียงเลขซีนต่อเนื่อง)
+- act3 (องก์ที่ 3 — วิกฤต ไคลแมกซ์ & บทสรุป): จุดแตกหัก สูญเสียตัวช่วย ต้องสู้/แก้ไขด้วยตัวเอง และบทสรุปอบอุ่นใจ (เรียงเลขซีนต่อเนื่องจนจบเรื่อง)
+
+สไตล์ภาพ: ${styleDir} | สัดส่วน: ${proj.aspectRatio}
+ตอบเป็น JSON เท่านั้น:
+{
+  "act1": "ข้อความบทองก์ที่ 1 พร้อมหัวข้อตัวละครหลัก + ซีนย่อยและบทพูด",
+  "act2": "ข้อความบทองก์ที่ 2 พร้อมซีนย่อยและบทพูดต่อเนื่อง",
+  "act3": "ข้อความบทองก์ที่ 3 พร้อมซีนย่อย บทไคลแมกซ์ และตอนจบ"
+}
+
+=== เนื้อเรื่อง / บทต้นทาง ===
+${sourceText}`;
 
         const data = await callGeminiGenerateContent(activeTextModel(), {
           contents: [{ parts: [{ text: prompt }] }],
@@ -1312,100 +1713,1225 @@ ${proj.scriptText}`;
             responseSchema: {
               type: 'OBJECT',
               properties: {
-                title: { type: 'STRING' },
-                characters: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      name: { type: 'STRING' },
-                      role: { type: 'STRING' },
-                      description: { type: 'STRING' }
-                    },
-                    required: ['name', 'role', 'description']
-                  }
-                },
-                locations: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      name: { type: 'STRING' },
-                      description: { type: 'STRING' }
-                    },
-                    required: ['name', 'description']
-                  }
-                },
-                shots: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: {
-                      camera: { type: 'STRING' },
-                      duration: { type: 'STRING' },
-                      promptTh: { type: 'STRING' },
-                      promptEn: { type: 'STRING' },
-                      dialogue: { type: 'STRING' },
-                      characterNames: { type: 'ARRAY', items: { type: 'STRING' } },
-                      locationName: { type: 'STRING' }
-                    },
-                    required: ['camera', 'duration', 'promptTh', 'promptEn', 'dialogue', 'characterNames', 'locationName']
-                  }
-                }
+                act1: { type: 'STRING' },
+                act2: { type: 'STRING' },
+                act3: { type: 'STRING' }
               },
-              required: ['title', 'characters', 'locations', 'shots']
+              required: ['act1', 'act2', 'act3']
             }
           }
         });
-
         const resParts = data?.candidates?.[0]?.content?.parts || [];
         const rawText = (resParts.find(p => !p.thought && p.text) || resParts.find(p => p.text))?.text || '';
-        if (!rawText) throw new Error('ไม่ได้รับผลลัพธ์ JSON จากโมเดล');
         const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-        let parsed = JSON.parse(cleanedJson);
-        if (Array.isArray(parsed)) parsed = parsed[0] || {};
-        if (!parsed.characters && parsed.storyboard) parsed = parsed.storyboard;
+        const parsed = JSON.parse(cleanedJson);
+        _prevScriptDrafts[proj.id] = proj.scriptText || '';
+        proj.scriptMode = 'acts';
+        proj.acts.act1 = (parsed.act1 || '').trim();
+        proj.acts.act2 = (parsed.act2 || '').trim();
+        proj.acts.act3 = (parsed.act3 || '').trim();
+        combineActsToScriptText(proj);
+        await dbPutProject(proj);
+        showToast(tr('🎭 จัดโครงเรื่องลง 3 องก์เรียบร้อย! กดสลับดู องก์ 1 / 2 / 3 ด้านบนได้เลยครับ', '🎭 Organized into 3 Acts! Switch tabs above to inspect each Act.'));
+      } catch (err) {
+        showToast(tr('จัด 3 องก์ไม่สำเร็จ: ', 'Failed to organize 3 Acts: ') + (err.message || err));
+      } finally {
+        isOrganizingActs = false;
+        render();
+      }
+    }
 
-        const rawChars = parsed.characters || parsed.Characters || [];
-        const rawLocs = parsed.locations || parsed.Locations || [];
-        const rawShots = parsed.shots || parsed.Shots || [];
+    async function draftScriptScenesWithAI() {
+      if (!requireKey()) return;
+      const proj = getActiveProject();
+      ensureProjectActs(proj);
+      const isActsMode = proj.scriptMode === 'acts';
+      const curAct = proj.activeAct || 1;
+      const actKey = `act${curAct}`;
+      const rawIdea = isActsMode ? ((proj.acts[actKey] || '').trim() || (proj.scriptText || '').trim()) : (proj.scriptText || '').trim();
+      if (!rawIdea) {
+        showToast(tr('พิมพ์ไอเดียหรือคีย์เวิร์ดสั้น ๆ ก่อนกดแต่งบทครับ', 'Enter a short idea or keywords first'));
+        return;
+      }
+      const targetInfo = getEffectiveSceneTarget(proj);
+      const plan = computeAutoStoryParts(proj);
+      const styleDir = getStyleDirective(proj);
+      const wantEn = isEn() && !looksThai(rawIdea);
+      const existingAssetsHint = (proj.characters.length || proj.locations.length)
+        ? `ตัวละครที่มีอยู่แล้ว: ${proj.characters.map(c => c.name).join(', ') || '-'} | ฉากที่มีอยู่แล้ว: ${proj.locations.map(l => l.name).join(', ') || '-'} (ใช้ชื่อเดิมต่อเนื่องกัน)`
+        : '';
 
-        const chars = rawChars.map((c, i) => ({
-          id: `char-${Date.now()}-${i}`, name: c.name || `ตัวละคร ${i+1}`, role: c.role || 'ตัวละคร', description: c.description || '', imageDataUrl: ''
-        }));
-        const locs = rawLocs.map((l, i) => ({
-          id: `loc-${Date.now()}-${i}`, name: l.name || `ฉาก ${i+1}`, description: l.description || '', imageDataUrl: ''
-        }));
-        const shots = rawShots.map((s, i) => {
-          const matchedChars = chars.filter(c => (s.characterNames || []).some(n => c.name.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(c.name.toLowerCase()))).map(c => c.id);
-          const matchedLoc = locs.find(l => l.name.toLowerCase().includes((s.locationName || '').toLowerCase()));
-          return {
-            id: `shot-${Date.now()}-${i}`, number: i + 1, camera: s.camera || 'Medium Shot', duration: s.duration || '4s',
-            prompt: s.promptTh || s.prompt || s.promptEn || '',
-            promptTh: s.promptTh || s.prompt || '',
-            promptEn: s.promptEn || s.prompt || '',
-            dialogue: s.dialogue || '', characterIds: matchedChars, locationId: matchedLoc?.id || locs[0]?.id || '', imageDataUrl: ''
-          };
+      isDraftingScript = true;
+      stopAutoBatchRequested = false;
+      autoBatchStatus = null;
+      render();
+      try {
+        // Multi-part automatic drafting for Single-Script mode when movie duration needs > 1 batch
+        if (!isActsMode && plan.numParts > 1) {
+          _prevScriptDrafts[proj.id] = proj.scriptText || '';
+          const completedSections = [];
+          let runningSceneNo = 1;
+          let storySoFarSummary = '';
+          const firstBrief = rawIdea.slice(0, 3500);
+
+          for (let pIdx = 0; pIdx < plan.parts.length; pIdx++) {
+            if (stopAutoBatchRequested) break;
+            const part = plan.parts[pIdx];
+            const targetCuts = Math.round((part.minCuts + part.maxCuts) / 2);
+            const endSceneNo = runningSceneNo + targetCuts - 1;
+            autoBatchStatus = { kind: 'draft', cur: pIdx + 1, total: plan.numParts, icon: part.icon, title: part.role };
+            render();
+
+            const partPrompt = wantEn
+              ? `You are a professional screenplay writer writing PART ${part.index} OF ${part.total} (${part.role}) of a cohesive ${targetInfo.durMin}-minute film.
+Write scenes ${runningSceneNo} through ${endSceneNo} ONLY (${targetCuts} sequential scenes, strictly 5–8 seconds per scene, each with clear visual action + 1–2 crisp dialogue lines).
+Visual style: ${styleDir} | Aspect Ratio: ${proj.aspectRatio}
+${existingAssetsHint ? `Existing Assets: ${existingAssetsHint}\n` : ''}=== Original Film Premise / Brief ===
+${firstBrief}
+${storySoFarSummary ? `\n=== Story So Far (Continue Seamlessly Without Repeating!) ===\n${storySoFarSummary}\n` : ''}
+Format cleanly in plain text (no markdown code fences, no JSON):
+${pIdx === 0 ? '- Title Idea & Main Characters briefly\n' : ''}- Scene ${runningSceneNo} — [Location / Beat] (5–8s): Visual action + Dialogue
+... continue continuously through Scene ${endSceneNo}.${pIdx === plan.numParts - 1 ? ' Wrap up cleanly with the final climax & ending!' : ' Leave momentum flowing naturally into the next part.'}`
+              : `คุณคือนักเขียนบทภาพยนตร์และผู้กำกับสตอรี่บอร์ดมืออาชีพ กำลังเขียนบท **ช่วงที่ ${part.index}/${part.total} (${part.role})** ของภาพยนตร์ความยาวรวมประมาณ ${targetInfo.durMin || Math.round(plan.info.maxCuts * 6.5 / 60)} นาที
+รอบนี้เขียนเฉพาะ **ซีนที่ ${runningSceneNo} ถึงซีนที่ ${endSceneNo}** (จำนวน ${targetCuts} ซีนต่อเนื่อง ซีนละ 5–8 วินาที ครบด้วยภาพเหตุการณ์สั้น 1 จังหวะ + บทพูดตัวละคร 1–2 ประโยคที่พูดจบได้ใน 5–8 วินาที)
+สไตล์ภาพที่เลือก: ${styleDir} | สัดส่วน: ${proj.aspectRatio}
+${existingAssetsHint ? `${existingAssetsHint}\n` : ''}=== โจทย์ / เนื้อเรื่องตั้งต้นของผู้ใช้ ===
+${firstBrief}
+${storySoFarSummary ? `\n=== สรุปเหตุการณ์ช่วงก่อนหน้า (เขียนต่อทันที ห้ามวนกลับไปปูเรื่องซ้ำ ใช้ชื่อตัวละครเดิมทุกตัว!) ===\n${storySoFarSummary}\n` : ''}
+ตอบเป็นข้อความบทอ่านง่าย (ไม่ต้องใส่โค้ด JSON หรือ \`\`\`) ตามรูปแบบนี้:
+${pIdx === 0 ? '- ชื่อเรื่อง & ตัวละครหลัก/ฉากสำคัญโดยย่อ\n' : ''}- ซีนที่ ${runningSceneNo} — [สถานที่ / เหตุการณ์สั้น] (6 วิ): ภาพที่เห็น/แอ็กชัน + บทพูดตัวละคร
+... ไล่หมายเลขซีนต่อไปจนถึง **ซีนที่ ${endSceneNo}**${pIdx === plan.numParts - 1 ? ' พร้อมปิดจุดไคลแมกซ์และบทสรุปอย่างสมบูรณ์' : ' โดยส่งต่ออารมณ์ไปยังช่วงถัดไปอย่างลื่นไหล'}`;
+
+            const data = await callGeminiGenerateContent(activeTextModel(), {
+              contents: [{ parts: [{ text: partPrompt }] }],
+              generationConfig: { maxOutputTokens: 16384 }
+            });
+            const resParts = data?.candidates?.[0]?.content?.parts || [];
+            const drafted = (resParts.find(p => !p.thought && p.text) || resParts.find(p => p.text))?.text || '';
+            const cleaned = drafted.replace(/^```(?:\w+)?\s*/i, '').replace(/\s*```$/i, '').trim();
+            if (!cleaned) throw new Error(tr(`ช่วงที่ ${part.index} ไม่ได้รับข้อความบทจากโมเดล`, `Part ${part.index} returned empty output`));
+
+            completedSections.push(`${part.headerLine}\n${cleaned}`);
+            proj.scriptText = completedSections.join('\n\n');
+            await dbPutProject(proj);
+            runningSceneNo = endSceneNo + 1;
+            const tailExcerpt = cleaned.slice(-1400);
+            storySoFarSummary = `[จากช่วงที่ ${part.index}/${part.total} (${part.role})]:\n${tailExcerpt}`;
+          }
+
+          showToast(stopAutoBatchRequested
+            ? tr(`⏹️ หยุดชั่วคราว — บันทึกไปแล้ว ${completedSections.length}/${plan.numParts} ช่วงครับ`, `⏹️ Stopped — saved ${completedSections.length}/${plan.numParts} parts`)
+            : tr(`✨ แต่งบทอัตโนมัติครบทั้ง ${completedSections.length} ช่วงแล้ว! ตรวจดูด้านล่างแล้วกดขั้นที่ 2 ได้เลย`, `✨ Drafted all ${completedSections.length} story parts! Ready for Step 2.`));
+          return;
+        }
+
+        const actMin = isActsMode ? Math.max(4, Math.round(targetInfo.minCuts / 3)) : targetInfo.minCuts;
+        const actMax = isActsMode ? Math.max(actMin + 2, Math.round(targetInfo.maxCuts / 3)) : targetInfo.maxCuts;
+        const targetRange = `${actMin}-${actMax}`;
+        const prevActsCtx = isActsMode && curAct > 1
+          ? [curAct >= 2 && proj.acts.act1 ? `[บทองก์ที่ 1 ก่อนหน้า]\n${proj.acts.act1.slice(0, 1800)}` : '', curAct === 3 && proj.acts.act2 ? `[บทองก์ที่ 2 ก่อนหน้า]\n${proj.acts.act2.slice(0, 1800)}` : ''].filter(Boolean).join('\n\n')
+          : '';
+        const durDirectiveEn = isActsMode
+          ? `THIS PASS IS FOR ACT ${curAct} ONLY (${curAct === 1 ? 'Setup & Inciting Incident' : curAct === 2 ? 'Rising Action, Trials & Complication' : 'Crisis, Climax & Resolution'}): write ${targetRange} tight scenes (5–8s each) seamlessly continuing the story.`
+          : (targetInfo.hasDurationTarget
+            ? `Target total runtime: ~${targetInfo.durMin} minute(s) (~${Math.round(targetInfo.durMin * 60)} seconds total), meaning ${targetRange} sequential scenes at 5–8 seconds per scene.`
+            : `Target scene count: ${targetRange} sequential scenes at 5–8 seconds per scene.`);
+        const durDirectiveTh = isActsMode
+          ? `รอบนี้เขียนเฉพาะ **องก์ที่ ${curAct}** (${curAct === 1 ? 'ปูเรื่อง เปิดตัวละคร และจุดเริ่มต้น' : curAct === 2 ? 'ทดลอง เผชิญปัญหา และปมขัดแย้งเข้มข้นขึ้น' : 'วิกฤต จุดไคลแมกซ์ และบทสรุปจบเรื่อง'}) จำนวนประมาณ ${targetRange} ซีน (ซีนละ 5–8 วินาที) ให้เชื่อมต่อเนื่องจากองก์ก่อนหน้าอย่างลื่นไหล`
+          : (targetInfo.hasDurationTarget
+            ? `ความยาวหนังเป้าหมายทั้งหมด: ประมาณ ${targetInfo.durMin} นาที (~${Math.round(targetInfo.durMin * 60)} วินาที) หรือประมาณ ${targetRange} ซีน (ซีนละ 5–8 วินาที)`
+            : `จำนวนซีนเป้าหมาย: ${targetRange} ซีนเรียงลำดับ (ซีนละ 5–8 วินาที)`);
+        const prompt = wantEn
+          ? `You are a professional screenplay and AI video storyboard writer.
+Expand or split the user's idea/script below into ${targetRange} tight, sequential scenes WITH spoken dialogue BEFORE generating character assets.
+${durDirectiveEn}
+${existingAssetsHint ? `Existing Assets: ${existingAssetsHint}` : ''}
+${prevActsCtx ? `Previous Acts Context:\n${prevActsCtx}` : ''}
+CRITICAL PACING RULE:
+- Each scene represents ONE short video cut of ONLY 5–8 seconds (NEVER cram multiple locations or long multi-turn conversations into a single scene).
+- Split beat-by-beat into ${targetRange} numbered scenes.
+- Each scene must include: (1) Visual action & framing clear enough for 5–8s, (2) 1–2 crisp spoken dialogue lines that fit within 5–8 seconds.
+Visual style: ${styleDir} | Aspect Ratio: ${proj.aspectRatio}
+Format cleanly in plain text (no JSON, no markdown code fences):
+- Scene X — [Location / Moment] (5–8s): Visual action + Dialogue
+
+=== User Idea / Current Draft ===
+${rawIdea}`
+          : `คุณคือนักเขียนบทภาพยนตร์และผู้กำกับสตอรี่บอร์ดสำหรับคลิปวิดีโอ AI มืออาชีพ
+ช่วยขยายหรือซอยไอเดีย/บทด้านล่างให้เป็น "บทละครแตกซีนละเอียด" จำนวน ${targetRange} ซีน พร้อมบทพูด เพื่อให้ผู้กำกับตรวจแก้ไขบนหน้าเขียนบทก่อนนำไปแตกตัวละครและสตอรี่บอร์ด
+${durDirectiveTh}
+${existingAssetsHint ? `\n${existingAssetsHint}` : ''}
+${prevActsCtx ? `\n=== บริบทจากองก์ก่อนหน้า (รักษาความต่อเนื่องตัวละครและเหตุการณ์) ===\n${prevActsCtx}` : ''}
+
+กฎสำคัญเรื่องจังหวะเวลา (5–8 วินาที/ซีน):
+- ให้ 1 ซีน = 1 คัต / 1 จังหวะเหตุการณ์สั้น ๆ ความยาวเพียง 5–8 วินาทีเท่านั้น (ห้ามอัดหลายเหตุการณ์หรือบทสนทนายาวหลายรอบไว้ในซีนเดียว)
+- หากข้อความต้นทางมีแค่ 1 บรรทัด หรือยังรวบอยู่ไม่กี่ซีนยาว ๆ ให้ "ซอยย่อยเพิ่มเป็น ${targetRange} ซีนเรียงลำดับ" แยกแต่ละจังหวะแอ็กชัน การหยิบของวิเศษ หรือปฏิกิริยาตัวละครออกเป็นคนละซีนชัดเจน
+- ในแต่ละซีนให้มีบทพูดสั้นกระชับ 1–2 ประโยคที่พูดจบได้ภายใน 5–8 วินาทีจริง
+
+สไตล์ภาพที่เลือก: ${styleDir} | สัดส่วน: ${proj.aspectRatio}
+ตอบเป็นข้อความบทอ่านง่าย (ไม่ต้องใส่โค้ด JSON หรือ \`\`\`) ตามรูปแบบนี้:
+- ซีนที่ 1 — [สถานที่ / เหตุการณ์สั้น] (6 วิ): ภาพที่เห็น/แอ็กชัน + บทพูดตัวละคร
+... ไล่เรียงให้ครบ ${targetRange} ซีน${isActsMode ? ` (เฉพาะองก์ที่ ${curAct})` : ''}
+
+=== ไอเดีย / บทปัจจุบัน ===
+${rawIdea}`;
+
+        const data = await callGeminiGenerateContent(activeTextModel(), {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 16384 }
         });
+        const resParts = data?.candidates?.[0]?.content?.parts || [];
+        const drafted = (resParts.find(p => !p.thought && p.text) || resParts.find(p => p.text))?.text || '';
+        const cleaned = drafted.replace(/^```(?:\w+)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        if (!cleaned) throw new Error(tr('ไม่ได้รับข้อความบทจากโมเดล', 'Model returned an empty script'));
 
-        if (chars.length === 0 && locs.length === 0 && shots.length === 0) {
+        if (isActsMode) {
+          _prevScriptDrafts[`${proj.id}_${actKey}`] = proj.acts[actKey] || '';
+          proj.acts[actKey] = cleaned;
+          combineActsToScriptText(proj);
+          await dbPutProject(proj);
+          showToast(tr(`✍️ ร่างบทองก์ที่ ${curAct} (${targetRange} ซีน) เรียบร้อย!`, `✍️ Drafted Act ${curAct} (${targetRange} scenes)!`));
+        } else {
+          _prevScriptDrafts[proj.id] = proj.scriptText || '';
+          proj.scriptText = cleaned;
+          await dbPutProject(proj);
+          showToast(tr('✍️ ร่างบทและแตกซีนเรียบร้อย! อ่าน/แก้ไขด้านล่างแล้วค่อยกดแตกตัวละครได้ครับ', '✍️ Script & scenes drafted! Review/edit below before breaking down assets.'));
+        }
+      } catch (err) {
+        showToast((tr('แต่งบทไม่สำเร็จ: ', 'Script draft failed: ')) + (err.message || err));
+      } finally {
+        isDraftingScript = false;
+        autoBatchStatus = null;
+        stopAutoBatchRequested = false;
+        render();
+      }
+    }
+
+    function restorePrevScriptDraft() {
+      const proj = getActiveProject();
+      ensureProjectActs(proj);
+      if (proj.scriptMode === 'acts') {
+        const actKey = `act${proj.activeAct || 1}`;
+        const k = `${proj.id}_${actKey}`;
+        if (_prevScriptDrafts[k] !== undefined) {
+          proj.acts[actKey] = _prevScriptDrafts[k];
+          delete _prevScriptDrafts[k];
+          combineActsToScriptText(proj);
+          dbPutProject(proj);
+          render();
+          showToast(tr(`↺ คืนข้อความองก์ที่ ${proj.activeAct || 1} แล้ว`, `↺ Restored Act ${proj.activeAct || 1}`));
+          return;
+        }
+      }
+      if (_prevScriptDrafts[proj.id] === undefined) return;
+      proj.scriptText = _prevScriptDrafts[proj.id];
+      delete _prevScriptDrafts[proj.id];
+      dbPutProject(proj);
+      render();
+      showToast(tr('↺ คืนข้อความบทก่อนหน้าแล้ว', '↺ Restored previous script text'));
+    }
+
+    function loadExistingShotsIntoScriptText() {
+      const proj = getActiveProject();
+      if (!proj.shots || !proj.shots.length) return;
+      _prevScriptDrafts[proj.id] = proj.scriptText || '';
+      const lines = proj.shots.map((s, idx) => {
+        const loc = proj.locations.find(l => l.id === s.locationId)?.name || '';
+        const chars = (s.characterIds || []).map(cid => proj.characters.find(c => c.id === cid)?.name).filter(Boolean).join(', ');
+        const body = (s.promptTh || s.prompt || '').trim();
+        const dlg = (s.dialogue || '').trim();
+        return `ซีนที่ ${idx + 1}${loc ? ` — ${loc}` : ''}${chars ? ` (${chars})` : ''}\nภาพ: ${body}${dlg ? `\nบทพูด: ${dlg}` : ''}`;
+      });
+      proj.scriptText = lines.join('\n\n');
+      dbPutProject(proj);
+      render();
+      showToast(tr(`📋 ดึงบทและบทพูดจาก ${proj.shots.length} ช็อตเดิมมาแสดงแล้ว`, `📋 Loaded ${proj.shots.length} existing shots into script`));
+    }
+
+    function updateSceneTargetRange(rangeStr) {
+      const p = getActiveProject();
+      p.targetSceneRange = rangeStr;
+      p.targetDurationMin = 0;
+      p.targetExactScenes = 0;
+      dbPutProject(p);
+      render();
+    }
+
+    function updateTargetDurationMin(val) {
+      const p = getActiveProject();
+      const num = parseFloat(val);
+      p.targetDurationMin = (Number.isFinite(num) && num > 0) ? Math.min(60, Math.max(0.5, num)) : 0;
+      if (p.targetDurationMin > 0) p.targetExactScenes = 0;
+      dbPutProject(p);
+      render();
+    }
+
+    function updateTargetExactScenes(val) {
+      const p = getActiveProject();
+      const num = parseInt(val, 10);
+      p.targetExactScenes = (Number.isFinite(num) && num > 0) ? Math.min(300, Math.max(3, num)) : 0;
+      if (p.targetExactScenes > 0) p.targetDurationMin = 0;
+      dbPutProject(p);
+      render();
+    }
+
+    function pickCustomDurationMode() {
+      const p = getActiveProject();
+      p.targetExactScenes = 0;
+      if (!(parseFloat(p.targetDurationMin || 0) > 0)) p.targetDurationMin = 5;
+      dbPutProject(p);
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('customDurationMinInput');
+        if (el) { el.focus(); el.select(); }
+      }, 30);
+    }
+
+    function pickCustomScenesMode() {
+      const p = getActiveProject();
+      p.targetDurationMin = 0;
+      if (!(parseInt(p.targetExactScenes || 0, 10) > 0)) {
+        // Default to focusing custom exact scenes box while keeping current preset or allowing instant typing
+      }
+      dbPutProject(p);
+      render();
+      setTimeout(() => {
+        const el = document.getElementById('customExactScenesInput');
+        if (el) { el.focus(); el.select(); }
+      }, 30);
+    }
+
+    function findMatchingNamedAsset(list, candidateName) {
+      const norm = (s) => (s || '').toLowerCase().replace(/\s*\([^)]*\)/g, '').replace(/[^a-z0-9\u0E00-\u0E7F]+/gi, '').trim();
+      const target = norm(candidateName);
+      if (!target) return null;
+      return (list || []).find(item => {
+        const cur = norm(item.name);
+        return cur && (cur === target || cur.includes(target) || target.includes(cur));
+      }) || null;
+    }
+
+    function confirmResetAndReAnalyzeScript() {
+      const proj = getActiveProject();
+      if (!proj) return;
+      if (proj.shots?.length) {
+        const ok = confirm(tr(
+          `⚠️ คำเตือน: โปรเจกต์นี้มีช็อตอยู่แล้ว ${proj.shots.length} ช็อต\nหากสั่ง "แตกช็อตใหม่หมดตั้งแต่ต้น" ระบบจะล้างช็อตและภาพเดิมทั้งหมดแล้วสร้างชุดใหม่\n\n(แนะนำให้ใช้ปุ่มสีเขียว "🔄 ซิงก์บทที่แก้" แทนหากต้องการเก็บภาพเดิมไว้)\n\nยืนยันล้างของเดิมและสร้างใหม่ทั้งหมดหรือไม่?`,
+          `This project already has ${proj.shots.length} shots. Rebuilding from scratch will replace existing shots & frames. Continue?`
+        ));
+        if (!ok) return;
+      }
+      analyzeScript('all');
+    }
+
+    async function analyzeScript(actScope = 'all') {
+      if (!requireKey()) return;
+      const proj = getActiveProject();
+      ensureProjectActs(proj);
+      const numericAct = [1, 2, 3].includes(Number(actScope)) ? Number(actScope) : null;
+      const scriptInput = numericAct
+        ? (proj.acts[`act${numericAct}`] || '').trim()
+        : (proj.scriptMode === 'acts' ? (combineActsToScriptText(proj), proj.scriptText.trim()) : proj.scriptText.trim());
+      if (!scriptInput) {
+        showToast(numericAct ? tr(`ยังไม่มีบทในองก์ที่ ${numericAct}`, `Act ${numericAct} is still empty`) : tr('ยังไม่มีบทสำหรับวิเคราะห์', 'Script is empty'));
+        return;
+      }
+      const targetInfo = getEffectiveSceneTarget(proj);
+      const batches = splitScriptIntoBatchesForAnalyze(scriptInput, numericAct);
+      isAnalyzing = true;
+      stopAutoBatchRequested = false;
+      autoBatchStatus = null;
+      render();
+      try {
+        const styleDir = getStyleDirective(proj);
+        const shouldMergeFromStart = Boolean(numericAct && (proj.characters.length || proj.locations.length));
+        const finalChars = shouldMergeFromStart ? [...proj.characters] : [];
+        const finalLocs = shouldMergeFromStart ? [...proj.locations] : [];
+        const collectedShots = [];
+        let firstParsedTitle = '';
+
+        for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+          if (stopAutoBatchRequested) break;
+          const batch = batches[bIdx];
+          if (batches.length > 1) {
+            autoBatchStatus = { kind: 'analyze', cur: bIdx + 1, total: batches.length, icon: batch.icon || '🎬', title: batch.label || `ชุด ${bIdx + 1}` };
+            render();
+          }
+
+          const existingCharList = finalChars.map(c => c.name).filter(Boolean);
+          const existingLocList = finalLocs.map(l => l.name).filter(Boolean);
+          const assetContinuityHint = (existingCharList.length || existingLocList.length)
+            ? `\nตัวละครเดิมในเรื่อง (ให้ใช้ชื่อเดิมตรงกันเป๊ะหากปรากฏในบท): ${existingCharList.join(', ') || '-'}\nฉากเดิมในเรื่อง (ให้ใช้ชื่อเดิมตรงกันเป๊ะหากใช้ฉากเดิม): ${existingLocList.join(', ') || '-'}`
+            : '';
+          const prompt = `คุณคือผู้กำกับภาพยนตร์และ Storyboard Artist มืออาชีพ
+วิเคราะห์${numericAct ? `บทเฉพาะ "องก์ที่ ${numericAct}"` : (batches.length > 1 ? `บทชุดที่ ${bIdx + 1}/${batches.length} (${batch.label})` : 'บทเรื่องหรือคีย์เวิร์ดภาษาไทย/อังกฤษ')}นี้ แล้วตอบกลับเป็น JSON เท่านั้นตามรูปแบบ:
+{
+  "title": "ชื่อเรื่องสั้นๆ",
+  "characters": [{"name":"ชื่อ","role":"บทบาท","description":"รายละเอียดหน้าตา ทรงผม เสื้อผ้าชัดเจน"}],
+  "locations": [{"name":"ชื่อสถานที่","description":"รายละเอียดฉาก แสง บรรยากาศ"}],
+  "shots": [{"camera":"Wide Establishing|Medium Close-Up|Close-Up|Over-the-Shoulder|Low Angle","duration":"5s|6s|7s|8s","promptTh":"บรรยายภาพในช็อตนี้เป็นภาษาไทยชัดเจนเพื่อให้ผู้ใช้แก้ไขง่าย","promptEn":"Vivid cinematic English visual prompt for AI image generation","dialogue":"บทพูดหรือเสียงประกอบ","characterNames":["ชื่อตัวละคร"],"locationName":"ชื่อสถานที่"}]
+}
+สไตล์ภาพ: ${styleDir} | สัดส่วน: ${proj.aspectRatio}${assetContinuityHint}
+กฎสำคัญในการแตกช็อต:
+- หากบทด้านล่างมีรายการ "ซีนที่ 1, ซีนที่ 2, ..." หลายซีน ต้องแตกช็อตออกมาให้ **ครบทุกซีนตามลำดับ** (อย่างน้อย 1 ช็อตต่อ 1 ซีน ห้ามรวบซีนหรือตัดซีนทิ้งเด็ดขาด)
+- หากบทเป็นเพียงไอเดียสั้น ๆ ให้แตกออกเป็น ${numericAct ? Math.max(4, Math.round(targetInfo.minCuts / 3)) + '-' + Math.max(6, Math.round(targetInfo.maxCuts / 3)) : (batches.length > 1 ? '10-16' : targetInfo.rangeStr)} ช็อต (ช็อตละ 5–8 วินาที) เล่าเรื่องต่อเนื่อง
+- กำหนด duration ของแต่ละช็อตเป็น "5s" ถึง "8s" ตามความยาวบทพูดและแอ็กชันจริงในช็อตนั้น
+- ให้คงภาษาไทยในชื่อเรื่อง ชื่อตัวละคร ฉาก บทพูด และ promptTh ส่วน promptEn ให้เป็นภาษาอังกฤษเชิงภาพยนตร์ที่แม่นยำ
+
+=== ${batch.label || (numericAct ? `บทองก์ที่ ${numericAct}` : 'บทเรื่อง / คีย์เวิร์ด')} ===
+${batch.text}`;
+
+          const data = await callGeminiGenerateContent(activeTextModel(), {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              maxOutputTokens: 16384,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  title: { type: 'STRING' },
+                  characters: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        name: { type: 'STRING' },
+                        role: { type: 'STRING' },
+                        description: { type: 'STRING' }
+                      },
+                      required: ['name', 'role', 'description']
+                    }
+                  },
+                  locations: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        name: { type: 'STRING' },
+                        description: { type: 'STRING' }
+                      },
+                      required: ['name', 'description']
+                    }
+                  },
+                  shots: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        camera: { type: 'STRING' },
+                        duration: { type: 'STRING' },
+                        promptTh: { type: 'STRING' },
+                        promptEn: { type: 'STRING' },
+                        dialogue: { type: 'STRING' },
+                        characterNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                        locationName: { type: 'STRING' }
+                      },
+                      required: ['camera', 'duration', 'promptTh', 'promptEn', 'dialogue', 'characterNames', 'locationName']
+                    }
+                  }
+                },
+                required: ['title', 'characters', 'locations', 'shots']
+              }
+            }
+          });
+
+          const resParts = data?.candidates?.[0]?.content?.parts || [];
+          const rawText = (resParts.find(p => !p.thought && p.text) || resParts.find(p => p.text))?.text || '';
+          if (!rawText) throw new Error(`ไม่ได้รับผลลัพธ์ JSON จากโมเดล${batches.length > 1 ? ` (ชุดที่ ${bIdx + 1})` : ''}`);
+          const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          let parsed = JSON.parse(cleanedJson);
+          if (Array.isArray(parsed)) parsed = parsed[0] || {};
+          if (!parsed.characters && parsed.storyboard) parsed = parsed.storyboard;
+
+          if (!firstParsedTitle && parsed.title) firstParsedTitle = parsed.title;
+          const rawChars = parsed.characters || parsed.Characters || [];
+          const rawLocs = parsed.locations || parsed.Locations || [];
+          const rawShots = parsed.shots || parsed.Shots || [];
+
+          const mergeActive = shouldMergeFromStart || bIdx > 0;
+          rawChars.forEach((c, i) => {
+            const existing = mergeActive ? findMatchingNamedAsset(finalChars, c.name) : null;
+            if (existing) {
+              if (!existing.description && c.description) existing.description = c.description;
+            } else {
+              finalChars.push({
+                id: `char-${Date.now()}-${bIdx}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+                name: c.name || `ตัวละคร ${finalChars.length + 1}`,
+                role: c.role || 'ตัวละคร',
+                description: c.description || '',
+                imageDataUrl: ''
+              });
+            }
+          });
+
+          rawLocs.forEach((l, i) => {
+            const existing = mergeActive ? findMatchingNamedAsset(finalLocs, l.name) : null;
+            if (existing) {
+              if (!existing.description && l.description) existing.description = l.description;
+            } else {
+              finalLocs.push({
+                id: `loc-${Date.now()}-${bIdx}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+                name: l.name || `ฉาก ${finalLocs.length + 1}`,
+                description: l.description || '',
+                imageDataUrl: ''
+              });
+            }
+          });
+
+          rawShots.forEach((s, i) => {
+            const matchedChars = finalChars.filter(c => (s.characterNames || []).some(n => {
+              const cn = (c.name || '').toLowerCase();
+              const sn = (n || '').toLowerCase();
+              return cn && sn && (cn.includes(sn) || sn.includes(cn));
+            })).map(c => c.id);
+            const matchedLoc = findMatchingNamedAsset(finalLocs, s.locationName) || finalLocs[0];
+            const shotObj = {
+              id: `shot-${Date.now()}-${bIdx}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+              number: collectedShots.length + 1,
+              camera: s.camera || 'Medium Shot',
+              duration: s.duration || '6s',
+              prompt: s.promptTh || s.prompt || s.promptEn || '',
+              promptTh: s.promptTh || s.prompt || '',
+              promptEn: s.promptEn || s.prompt || '',
+              dialogue: s.dialogue || '',
+              characterIds: matchedChars,
+              locationId: matchedLoc?.id || '',
+              imageDataUrl: ''
+            };
+            if (batch.actNumber) shotObj.actNumber = batch.actNumber;
+            if (batch.label && batches.length > 1) {
+              shotObj.partIcon = batch.icon || '🎬';
+              shotObj.partLabel = batch.label;
+            }
+            collectedShots.push(shotObj);
+          });
+        }
+
+        if (finalChars.length === 0 && finalLocs.length === 0 && collectedShots.length === 0) {
           throw new Error('โมเดลส่งข้อมูลกลับมาไม่ครบโครงสร้าง กรุณาลองกดแตกบทอีกครั้ง');
         }
 
-        proj.title = parsed.title || proj.title;
-        if (chars.length) proj.characters = chars;
-        if (locs.length) proj.locations = locs;
-        if (shots.length) proj.shots = shots;
+        if ((!numericAct || !proj.title || proj.title.startsWith('สตอรี่บอร์ดใหม่')) && firstParsedTitle) {
+          proj.title = firstParsedTitle;
+        }
+        if (finalChars.length) proj.characters = finalChars;
+        if (finalLocs.length) proj.locations = finalLocs;
+        if (collectedShots.length) {
+          if (numericAct) {
+            const keptShots = (proj.shots || []).filter(s => Number(s.actNumber) !== numericAct);
+            const combinedShots = [...keptShots, ...collectedShots].sort((a, b) => (Number(a.actNumber) || 99) - (Number(b.actNumber) || 99));
+            combinedShots.forEach((s, idx) => { s.number = idx + 1; });
+            proj.shots = combinedShots;
+          } else {
+            proj.shots = collectedShots;
+          }
+        }
         ensureAutoPosesForProject(proj, true);
+        proj._syncedScriptSnapshot = scriptInput;
+        (proj.shots || []).forEach(sh => { sh.scriptRemovedFlag = false; sh.scriptRemovedReason = ''; });
         await dbPutProject(proj);
-        showToast(`✨ แตกบทสำเร็จ! ได้ ${chars.length} ตัวละคร, ${locs.length} ฉาก, ${shots.length} ช็อต`);
+        showToast(numericAct
+          ? `✨ แตกองก์ที่ ${numericAct} สำเร็จ! ได้ +${collectedShots.length} ช็อต (เก็บตัวละครและภาพเดิมไว้ครบ)`
+          : `✨ แตกบทสำเร็จ! ได้ ${finalChars.length} ตัวละคร, ${finalLocs.length} ฉาก, ${collectedShots.length} ช็อต${batches.length > 1 ? ` (${batches.length} ช่วงต่อเนื่อง)` : ''}`);
         step = 'assets';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
         showToast('แตกบทไม่สำเร็จ: ' + err.message);
       } finally {
         isAnalyzing = false;
+        autoBatchStatus = null;
+        stopAutoBatchRequested = false;
         render();
+      }
+    }
+
+    function hasScriptChangedSinceSync(proj) {
+      if (!proj || !(proj.shots || []).length) return false;
+      if (proj._syncedScriptSnapshot === undefined) return false;
+      return (proj.scriptText || '').trim() !== (proj._syncedScriptSnapshot || '').trim();
+    }
+
+    function clearShotRemovedFlag(shotId) {
+      const p = getActiveProject();
+      const s = (p?.shots || []).find(x => x.id === shotId);
+      if (!s) return;
+      s.scriptRemovedFlag = false;
+      s.scriptRemovedReason = '';
+      p._syncedScriptSnapshot = (p.scriptText || '').trim();
+      dbPutProject(p);
+      render();
+      showToast(tr('✓ นำกรอบสีเหลืองออกแล้ว (เก็บช็อตนี้ไว้ต่อ)', '✓ Removed yellow highlight (shot kept)'));
+    }
+
+    async function syncNewScriptScenesIntoStoryboard() {
+      if (!requireKey()) return;
+      const proj = getActiveProject();
+      if (!(proj.shots || []).length) {
+        showToast(tr('ยังไม่มีช็อตใน Storyboard — กด "ขั้นที่ 2" เพื่อแตกช็อตทั้งหมดก่อนครับ', 'No existing shots yet — run Step 2 first'));
+        return;
+      }
+      ensureProjectActs(proj);
+      const scriptInput = proj.scriptMode === 'acts'
+        ? (combineActsToScriptText(proj), proj.scriptText.trim())
+        : (proj.scriptText || '').trim();
+      if (!scriptInput) {
+        showToast(tr('ช่องบทว่างอยู่ กรุณาเขียนบทก่อนซิงก์ครับ', 'Script is empty'));
+        return;
+      }
+      isSyncingScriptDiff = true;
+      stopAutoBatchRequested = false;
+      autoBatchStatus = null;
+      render();
+      try {
+        proj.shots.forEach(s => { if (!s.code) s.code = formatShotCode(s); });
+        const existingShotsDigest = proj.shots.map(s => {
+          const code = formatShotCode(s);
+          const locName = (proj.locations || []).find(l => l.id === s.locationId)?.name || '-';
+          const chars = (s.characterIds || []).map(cid => (proj.characters || []).find(c => c.id === cid)?.name).filter(Boolean).join(',');
+          const pt = (s.promptTh || s.prompt || '').replace(/\s+/g, ' ').slice(0, 90);
+          const dlg = (s.dialogue || '').replace(/\s+/g, ' ').slice(0, 45);
+          return `${code} [ฉาก:${locName}${chars ? ` | ตัวละคร:${chars}` : ''}] ภาพ:${pt}${dlg ? ` | พูด:${dlg}` : ''}`;
+        }).join('\n');
+
+        const validAnchorCodes = new Set(proj.shots.map(s => formatShotCode(s)));
+        const existingCharsList = (proj.characters || []).map(c => c.name).filter(Boolean);
+        const existingLocsList = (proj.locations || []).map(l => l.name).filter(Boolean);
+        const existingChars = existingCharsList.join(', ') || '-';
+        const existingLocs = existingLocsList.join(', ') || '-';
+        const styleDir = getStyleDirective(proj);
+        const batches = splitScriptIntoBatchesForAnalyze(scriptInput);
+        const firstShotCode = formatShotCode(proj.shots[0]);
+
+        const normalizeNewShot = (ns, idx) => {
+          let anchor = (ns.insertAfterCode || 'END').trim();
+          if (anchor !== 'START' && anchor !== 'END' && !validAnchorCodes.has(anchor)) {
+            anchor = 'END';
+          }
+          return {
+            tempId: 'syncnew-' + idx,
+            include: true,
+            insertAfterCode: anchor,
+            reasonTh: ns.reasonTh || '',
+            camera: ns.camera || 'Medium Shot',
+            duration: ns.duration || '6s',
+            promptTh: ns.promptTh || '',
+            promptEn: ns.promptEn || '',
+            dialogue: ns.dialogue || '',
+            characterNames: Array.isArray(ns.characterNames) ? ns.characterNames : [],
+            locationName: ns.locationName || ''
+          };
+        };
+
+        if (batches.length <= 1) {
+          const prompt = `คุณคือผู้ช่วยตัดต่อและผู้กำกับ Storyboard มืออาชีพ
+ภารกิจ: เปรียบเทียบ "บทละครปัจจุบัน (ด้านล่าง)" กับ "ช็อตสตอรี่บอร์ดเดิมที่มีอยู่แล้ว (${proj.shots.length} ช็อต)" เพื่อหาเฉพาะ:
+1. "newShots": ซีนหรือเหตุการณ์ใหม่ที่ถูกเขียนเพิ่มเข้ามาในบทปัจจุบัน และยังไม่มีอยู่ในรายการช็อตเดิมเลย พร้อมระบุตำแหน่งแทรกตามลำดับเวลาจริง (insertAfterCode = "START" ถ้าอยู่ก่อน ${firstShotCode}, หรือรหัสช็อตเดิม เช่น "S03" ถ้าเหตุการณ์ใหม่เกิดขึ้นต่อจาก S03 ก่อน S04, หรือ "END" ถ้าต่อท้ายสุด)
+   - กฎเหล็ก: หากในบทมีซีนใหม่หลายซีน (เช่น ซีนที่ 17, 18, 19...) ต้องแตกเป็นรายการใน newShots ครบทุกซีนแบบ **1 ซีนใหม่ = อย่างน้อย 1 ช็อต** (ห้ามรวบหลายซีนใหม่ให้เหลือ 1 ช็อต และห้ามข้ามซีนเด็ดขาด!)
+2. "removedShots": รหัสช็อตเดิม (เช่น "S04") ที่เหตุการณ์/ซีนนั้นถูกลบหรือตัดทิ้งออกจากบทปัจจุบันไปแล้ว (ห้ามใส่ช็อตที่แค่แก้คำเล็กน้อยหรือยังมีความหมาย/เหตุการณ์เดิมอยู่ ให้ใส่เฉพาะช็อตที่เนื้อหาหายไปจากบทจริง ๆ)
+3. "newCharacters" / "newLocations": ระบุเฉพาะตัวละครหรือสถานที่ใหม่จริง ๆ ที่โผล่ในซีนเพิ่มใหม่และยังไม่มีในรายการเดิม (${existingChars} / ${existingLocs})
+
+ตอบเป็น JSON เท่านั้น:
+{
+  "summaryTh": "สรุปสั้น ๆ เช่น พบซีนใหม่ 2 ช็อตหลัง S05 และพบช็อตที่อาจถูกตัดออก 1 ช็อต (S03)",
+  "newCharacters": [{"name":"ชื่อ","role":"บทบาท","description":"ลักษณะชัดเจน"}],
+  "newLocations": [{"name":"ชื่อสถานที่","description":"บรรยากาศ/แสง"}],
+  "newShots": [{
+    "insertAfterCode": "START|S01|...|END",
+    "reasonTh": "เหตุผลสั้น ๆ ว่าซีนนี้เพิ่มตรงไหน เช่น เพิ่มหลัง S04 ก่อน S05",
+    "camera": "Wide Establishing|Medium Shot|Medium Close-Up|Close-Up|Low Angle",
+    "duration": "5s|6s|7s|8s",
+    "promptTh": "บรรยายภาพภาษาไทยชัดเจน",
+    "promptEn": "Detailed English visual prompt",
+    "dialogue": "บทพูดในช็อตนี้",
+    "characterNames": ["ชื่อตัวละครเดิมหรือใหม่"],
+    "locationName": "ชื่อสถานที่"
+  }],
+  "removedShots": [{
+    "shotCode": "S04",
+    "reasonTh": "เหตุผลสั้น ๆ เช่น เนื้อหาส่วนนี้ถูกลบออกจากบทแล้ว"
+  }]
+}
+
+สไตล์ภาพ: ${styleDir} | สัดส่วน: ${proj.aspectRatio}
+ตัวละครเดิมที่มีอยู่แล้ว: ${existingChars}
+ฉากเดิมที่มีอยู่แล้ว: ${existingLocs}
+
+=== ช็อตสตอรี่บอร์ดเดิมที่มีอยู่แล้ว ===
+${existingShotsDigest}
+
+=== บทละครปัจจุบันที่ผู้ใช้แก้ไข ===
+${scriptInput}`;
+
+          const data = await callGeminiGenerateContent(activeTextModel(), {
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              maxOutputTokens: 16384,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  summaryTh: { type: 'STRING' },
+                  newCharacters: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        name: { type: 'STRING' },
+                        role: { type: 'STRING' },
+                        description: { type: 'STRING' }
+                      },
+                      required: ['name', 'role', 'description']
+                    }
+                  },
+                  newLocations: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        name: { type: 'STRING' },
+                        description: { type: 'STRING' }
+                      },
+                      required: ['name', 'description']
+                    }
+                  },
+                  newShots: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        insertAfterCode: { type: 'STRING' },
+                        reasonTh: { type: 'STRING' },
+                        camera: { type: 'STRING' },
+                        duration: { type: 'STRING' },
+                        promptTh: { type: 'STRING' },
+                        promptEn: { type: 'STRING' },
+                        dialogue: { type: 'STRING' },
+                        characterNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                        locationName: { type: 'STRING' }
+                      },
+                      required: ['insertAfterCode', 'reasonTh', 'camera', 'duration', 'promptTh', 'promptEn', 'dialogue', 'characterNames', 'locationName']
+                    }
+                  },
+                  removedShots: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        shotCode: { type: 'STRING' },
+                        reasonTh: { type: 'STRING' }
+                      },
+                      required: ['shotCode', 'reasonTh']
+                    }
+                  }
+                },
+                required: ['summaryTh', 'newCharacters', 'newLocations', 'newShots', 'removedShots']
+              }
+            }
+          });
+
+          const resParts = data?.candidates?.[0]?.content?.parts || [];
+          const rawText = (resParts.find(p => !p.thought && p.text) || resParts.find(p => p.text))?.text || '';
+          const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          const parsed = JSON.parse(cleanedJson);
+
+          const plannedNew = (parsed.newShots || []).map(normalizeNewShot);
+          const plannedRemoved = (parsed.removedShots || []).filter(rs => validAnchorCodes.has((rs.shotCode || '').trim())).map(rs => ({
+            shotCode: rs.shotCode.trim(),
+            reasonTh: rs.reasonTh || tr('ไม่พบซีนนี้ในบทที่แก้แล้ว', 'Missing from edited script'),
+            highlightYellow: true
+          }));
+
+          _pendingSyncPlan = {
+            projectId: proj.id,
+            summaryTh: parsed.summaryTh || '',
+            newCharacters: Array.isArray(parsed.newCharacters) ? parsed.newCharacters : [],
+            newLocations: Array.isArray(parsed.newLocations) ? parsed.newLocations : [],
+            newShots: plannedNew,
+            removedShots: plannedRemoved,
+            scriptSnapshot: scriptInput
+          };
+          renderSyncScenesModal();
+          openModal('syncScenesModal');
+          return;
+        }
+
+        // Multi-batch sync pipeline (handles rewritten scripts up to 300 scenes cleanly without collapsing or truncating)
+        const collectedNewChars = [];
+        const collectedNewLocs = [];
+        const collectedNewShots = [];
+
+        for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+          if (stopAutoBatchRequested) break;
+          const batch = batches[bIdx];
+          autoBatchStatus = { kind: 'sync', cur: bIdx + 1, total: batches.length, icon: batch.icon || '🔄', title: batch.label || `ช่วง ${bIdx + 1}` };
+          render();
+
+          const knownCharNames = [...existingCharsList, ...collectedNewChars.map(c => c.name)].filter(Boolean).join(', ') || '-';
+          const knownLocNames = [...existingLocsList, ...collectedNewLocs.map(l => l.name)].filter(Boolean).join(', ') || '-';
+
+          const batchPrompt = `คุณคือผู้ช่วยตัดต่อและผู้กำกับ Storyboard มืออาชีพ
+ภารกิจรอบนี้ (ช่วงที่ ${bIdx + 1}/${batches.length} — ${batch.label || `ชุด ${bIdx + 1}`}): เปรียบเทียบ "เฉพาะซีนในบทช่วงนี้ (ด้านล่าง)" กับ "รายการช็อตสตอรี่บอร์ดเดิมที่มีอยู่แล้ว (${proj.shots.length} ช็อต)" เพื่อดึงเฉพาะ:
+1. "newShots": ทุกซีนหรือเหตุการณ์ใหม่ในบทช่วงนี้ที่ยังไม่มีอยู่ในรายการช็อตเดิมเลย พร้อมระบุตำแหน่งแทรกตามลำดับเวลาจริง (insertAfterCode = "START" ถ้าอยู่ก่อน ${firstShotCode}, หรือรหัสช็อตเดิม เช่น "S03" ถ้าต่อจาก S03, หรือ "END" ถ้าต่อท้ายสุดหลังจากช็อตเดิมทั้งหมด)
+   - กฎเหล็ก: บทช่วงนี้มีซีนใหม่กี่ซีน (เช่น ซีนที่ X, Y, Z...) ต้องส่งออกมาเป็นรายการใน newShots **ครบทุกซีนตามลำดับ แบบ 1 ซีนใหม่ = อย่างน้อย 1 ช็อต** (ห้ามรวบหลายซีนใหม่เป็น 1 ช็อต และห้ามตัดซีนทิ้งเด็ดขาด!)
+   - ห้ามรายงานซ้ำซีนที่มีอยู่ในรายการช็อตเดิมด้านล่างแล้ว และไม่ต้องเช็กซีนที่ถูกลบในรอบนี้
+2. "newCharacters" / "newLocations": ระบุเฉพาะตัวละครหรือสถานที่ใหม่จริง ๆ ในบทช่วงนี้ที่ยังไม่มีในรายการที่มีอยู่แล้ว (${knownCharNames} / ${knownLocNames})
+
+ตอบเป็น JSON เท่านั้น:
+{
+  "newCharacters": [{"name":"ชื่อ","role":"บทบาท","description":"ลักษณะชัดเจน"}],
+  "newLocations": [{"name":"ชื่อสถานที่","description":"บรรยากาศ/แสง"}],
+  "newShots": [{
+    "insertAfterCode": "START|S01|...|END",
+    "reasonTh": "เหตุผลสั้น ๆ เช่น ซีนที่ 25 เพิ่มต่อท้ายช็อตเดิม",
+    "camera": "Wide Establishing|Medium Shot|Medium Close-Up|Close-Up|Low Angle",
+    "duration": "5s|6s|7s|8s",
+    "promptTh": "บรรยายภาพภาษาไทยชัดเจน",
+    "promptEn": "Detailed English visual prompt",
+    "dialogue": "บทพูดในช็อตนี้",
+    "characterNames": ["ชื่อตัวละครเดิมหรือใหม่"],
+    "locationName": "ชื่อสถานที่"
+  }]
+}
+
+สไตล์ภาพ: ${styleDir} | สัดส่วน: ${proj.aspectRatio}
+ตัวละครที่มีอยู่แล้ว: ${knownCharNames}
+ฉากที่มีอยู่แล้ว: ${knownLocNames}
+
+=== ช็อตสตอรี่บอร์ดเดิมที่มีอยู่แล้ว ===
+${existingShotsDigest}
+
+=== บทละครเฉพาะช่วงที่ ${bIdx + 1}/${batches.length} (${batch.label || `ชุด ${bIdx + 1}`}) ===
+${batch.text}`;
+
+          const bData = await callGeminiGenerateContent(activeTextModel(), {
+            contents: [{ parts: [{ text: batchPrompt }] }],
+            generationConfig: {
+              maxOutputTokens: 16384,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  newCharacters: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        name: { type: 'STRING' },
+                        role: { type: 'STRING' },
+                        description: { type: 'STRING' }
+                      },
+                      required: ['name', 'role', 'description']
+                    }
+                  },
+                  newLocations: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        name: { type: 'STRING' },
+                        description: { type: 'STRING' }
+                      },
+                      required: ['name', 'description']
+                    }
+                  },
+                  newShots: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        insertAfterCode: { type: 'STRING' },
+                        reasonTh: { type: 'STRING' },
+                        camera: { type: 'STRING' },
+                        duration: { type: 'STRING' },
+                        promptTh: { type: 'STRING' },
+                        promptEn: { type: 'STRING' },
+                        dialogue: { type: 'STRING' },
+                        characterNames: { type: 'ARRAY', items: { type: 'STRING' } },
+                        locationName: { type: 'STRING' }
+                      },
+                      required: ['insertAfterCode', 'reasonTh', 'camera', 'duration', 'promptTh', 'promptEn', 'dialogue', 'characterNames', 'locationName']
+                    }
+                  }
+                },
+                required: ['newCharacters', 'newLocations', 'newShots']
+              }
+            }
+          });
+
+          const bParts = bData?.candidates?.[0]?.content?.parts || [];
+          const bRaw = (bParts.find(p => !p.thought && p.text) || bParts.find(p => p.text))?.text || '';
+          if (!bRaw) throw new Error(tr(`ช่วงที่ ${bIdx + 1}/${batches.length} ไม่ได้รับผลลัพธ์ JSON`, `Batch ${bIdx + 1} returned empty output`));
+          const bParsed = JSON.parse(bRaw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
+
+          (bParsed.newCharacters || []).forEach(c => {
+            if (!findMatchingNamedAsset(proj.characters || [], c.name) && !findMatchingNamedAsset(collectedNewChars, c.name)) {
+              collectedNewChars.push(c);
+            }
+          });
+          (bParsed.newLocations || []).forEach(l => {
+            if (!findMatchingNamedAsset(proj.locations || [], l.name) && !findMatchingNamedAsset(collectedNewLocs, l.name)) {
+              collectedNewLocs.push(l);
+            }
+          });
+          (bParsed.newShots || []).forEach(ns => {
+            collectedNewShots.push(normalizeNewShot(ns, collectedNewShots.length));
+          });
+        }
+
+        let plannedRemoved = [];
+        let summaryTh = '';
+        if (!stopAutoBatchRequested) {
+          autoBatchStatus = { kind: 'sync', cur: batches.length, total: batches.length, icon: '🔎', title: tr('เทียบซีนที่ถูกลบทั้งเรื่อง', 'Checking removed scenes') };
+          render();
+          const compactOutline = buildCompactScriptOutline(scriptInput);
+          const remPrompt = `คุณคือผู้ช่วยตัดต่อ Storyboard
+ภารกิจ: เปรียบเทียบ "โครงซีนทั้งหมดของบทปัจจุบัน (ด้านล่าง)" กับ "ช็อตสตอรี่บอร์ดเดิม (${proj.shots.length} ช็อต)" เพื่อหารายการช็อตเดิมที่เนื้อหา/เหตุการณ์ถูกลบออกจากบทปัจจุบันจริง ๆ เท่านั้น
+กฎสำคัญ: ห้ามใส่ช็อตที่แค่แก้ถ้อยคำเล็กน้อยหรือยังมีเหตุการณ์คล้ายเดิมอยู่ในโครงบท และห้ามสร้าง newShots ในรอบนี้
+ตอบเป็น JSON เท่านั้น:
+{
+  "summaryTh": "สรุปสั้น ๆ ภาพรวมผลการเทียบทั้งเรื่อง",
+  "removedShots": [{"shotCode":"S04","reasonTh":"เหตุผลสั้น ๆ"}]
+}
+
+=== ช็อตสตอรี่บอร์ดเดิม ===
+${existingShotsDigest}
+
+=== โครงซีนทั้งหมดของบทปัจจุบัน ===
+${compactOutline}`;
+          try {
+            const remData = await callGeminiGenerateContent(activeTextModel(), {
+              contents: [{ parts: [{ text: remPrompt }] }],
+              generationConfig: {
+                maxOutputTokens: 4096,
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: 'OBJECT',
+                  properties: {
+                    summaryTh: { type: 'STRING' },
+                    removedShots: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          shotCode: { type: 'STRING' },
+                          reasonTh: { type: 'STRING' }
+                        },
+                        required: ['shotCode', 'reasonTh']
+                      }
+                    }
+                  },
+                  required: ['summaryTh', 'removedShots']
+                }
+              }
+            });
+            const remParts = remData?.candidates?.[0]?.content?.parts || [];
+            const remRaw = (remParts.find(p => !p.thought && p.text) || remParts.find(p => p.text))?.text || '';
+            if (remRaw) {
+              const remParsed = JSON.parse(remRaw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim());
+              summaryTh = remParsed.summaryTh || '';
+              plannedRemoved = (remParsed.removedShots || [])
+                .filter(rs => validAnchorCodes.has((rs.shotCode || '').trim()))
+                .map(rs => ({
+                  shotCode: rs.shotCode.trim(),
+                  reasonTh: rs.reasonTh || tr('ไม่พบซีนนี้ในบทที่แก้แล้ว', 'Missing from edited script'),
+                  highlightYellow: true
+                }));
+            }
+          } catch (_) {
+            // Non-fatal if removed-shot global check fails; still present all collected newShots cleanly
+          }
+        }
+
+        if (!summaryTh) {
+          summaryTh = stopAutoBatchRequested
+            ? tr(`⏹️ หยุดก่อนจบ — ตรวจพบซีนใหม่ ${collectedNewShots.length} ช็อต`, `⏹️ Stopped early — found ${collectedNewShots.length} new shots`)
+            : tr(`ตรวจครบทั้ง ${batches.length} ช่วง: พบซีนใหม่ ${collectedNewShots.length} ช็อต${plannedRemoved.length ? ` และช็อตที่อาจถูกตัดออก ${plannedRemoved.length} ช็อต` : ''}`, `Scanned ${batches.length} batches: ${collectedNewShots.length} new shots${plannedRemoved.length ? `, ${plannedRemoved.length} removed` : ''}`);
+        }
+
+        _pendingSyncPlan = {
+          projectId: proj.id,
+          summaryTh,
+          newCharacters: collectedNewChars,
+          newLocations: collectedNewLocs,
+          newShots: collectedNewShots,
+          removedShots: plannedRemoved,
+          scriptSnapshot: scriptInput
+        };
+        renderSyncScenesModal();
+        openModal('syncScenesModal');
+      } catch (err) {
+        showToast(tr('ซิงก์บทไม่สำเร็จ: ', 'Script sync failed: ') + (err.message || err));
+      } finally {
+        isSyncingScriptDiff = false;
+        autoBatchStatus = null;
+        stopAutoBatchRequested = false;
+        render();
+      }
+    }
+
+    function updatePendingSyncShotAnchor(idx, anchorVal) {
+      if (!_pendingSyncPlan?.newShots?.[idx]) return;
+      _pendingSyncPlan.newShots[idx].insertAfterCode = anchorVal;
+    }
+
+    function togglePendingSyncShotInclude(idx) {
+      if (!_pendingSyncPlan?.newShots?.[idx]) return;
+      _pendingSyncPlan.newShots[idx].include = !_pendingSyncPlan.newShots[idx].include;
+      renderSyncScenesModal();
+    }
+
+    function togglePendingSyncRemovedHighlight(idx) {
+      if (!_pendingSyncPlan?.removedShots?.[idx]) return;
+      _pendingSyncPlan.removedShots[idx].highlightYellow = !_pendingSyncPlan.removedShots[idx].highlightYellow;
+      renderSyncScenesModal();
+    }
+
+    function scrollSyncModal(pos = 'bottom') {
+      const sc = document.getElementById('syncScenesScrollArea');
+      if (!sc) return;
+      sc.scrollTop = pos === 'top' ? 0 : sc.scrollHeight;
+    }
+
+    function renderSyncScenesModal() {
+      const plan = _pendingSyncPlan;
+      const proj = getActiveProject();
+      if (!plan || !proj) return;
+      const activeNew = plan.newShots.filter(x => x.include);
+      const activeRem = plan.removedShots.filter(x => x.highlightYellow);
+      const pill = document.getElementById('syncScenesSummaryPill');
+      const body = document.getElementById('syncScenesBody');
+      const confirmBtn = document.getElementById('syncScenesConfirmBtn');
+      if (pill) {
+        pill.innerHTML = `<div><strong>${esc(plan.summaryTh || tr('วิเคราะห์ความเปลี่ยนแปลงระหว่างบทกับ Storyboard แล้ว', 'Compared edited script with Storyboard'))}</strong></div>
+          <div class="text-[10px] text-emerald-300/90 mt-1">🔒 ภาพเดิมและท่า 3D ของช็อตเดิมทุกช็อต รวมถึงตัวละคร/ฉากในคลังจะถูกเก็บไว้ครบ 100%</div>`;
+      }
+      if (!body) return;
+      const anchorOptions = [
+        `<option value="START">${tr(`⬆️ แทรกไว้บนสุด (ก่อน ${formatShotCode(proj.shots[0])})`, `⬆️ Top (Before ${formatShotCode(proj.shots[0])})`)}</option>`,
+        ...proj.shots.map((sh, i) => {
+          const code = formatShotCode(sh);
+          const nextSh = proj.shots[i + 1];
+          const snippet = (sh.promptTh || sh.prompt || '').replace(/\s+/g, ' ').slice(0, 28);
+          return `<option value="${esc(code)}">${nextSh ? `หลัง ${esc(code)} ➔ ก่อน ${esc(formatShotCode(nextSh))}` : `หลัง ${esc(code)} (ท้ายสุด)`} — ${esc(snippet)}</option>`;
+        }),
+        `<option value="END">${tr('⬇️ ต่อท้ายสุดของ Storyboard', '⬇️ End of Storyboard')}</option>`
+      ];
+
+      let html = '';
+      if (activeNew.length === 0 && plan.newShots.length === 0 && plan.removedShots.length === 0) {
+        html = `<div class="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800 text-center text-zinc-300 space-y-1">
+          <div class="text-lg">✅</div>
+          <div class="font-medium">ไม่พบซีนใหม่หรือซีนที่ถูกลบเพิ่มจากสตอรี่บอร์ดเดิมครับ</div>
+          <div class="text-[11px] text-zinc-400">บทและสตอรี่บอร์ดชุดปัจจุบันตรงกันดีแล้ว</div>
+        </div>`;
+      } else {
+        if (plan.newShots.length) {
+          html += `<div class="space-y-2">
+            <div class="font-semibold text-sky-300">➕ ซีนใหม่ที่จะแทรกตรงตำแหน่ง (${activeNew.length}/${plan.newShots.length} ช็อต)</div>
+            ${plan.newShots.map((ns, i) => `
+              <div class="p-3 rounded-2xl border ${ns.include ? 'bg-sky-950/20 border-sky-400/40' : 'bg-zinc-950/60 border-zinc-800 opacity-50'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-white">ซีนใหม่ #${i + 1} • ${esc(ns.camera)} (${esc(ns.duration)})</span>
+                  <button type="button" onclick="togglePendingSyncShotInclude(${i})" class="px-2 py-0.5 rounded-full text-[10px] border ${ns.include ? 'bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-rose-300' : 'bg-sky-500/20 border-sky-400 text-sky-200'}">${ns.include ? '✕ ไม่แทรก' : '+ นำกลับมาแทรก'}</button>
+                </div>
+                ${ns.include ? `
+                  <div class="space-y-1">
+                    <label class="text-[10px] text-sky-200/90 font-medium block">📍 ตำแหน่งที่แทรก:</label>
+                    <select onchange="updatePendingSyncShotAnchor(${i}, this.value)" class="w-full bg-[#09090c] border border-zinc-700 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-sky-400">
+                      ${anchorOptions.join('').replace(`value="${esc(ns.insertAfterCode)}"`, `value="${esc(ns.insertAfterCode)}" selected`)}
+                    </select>
+                  </div>
+                ` : ''}
+                <div class="text-zinc-200 leading-snug">${esc(ns.promptTh)}</div>
+                ${ns.dialogue ? `<div class="text-[11px] text-zinc-400 italic">💬 ${esc(ns.dialogue)}</div>` : ''}
+                <div class="flex flex-wrap gap-1 text-[10px] text-zinc-400">
+                  ${ns.characterNames.map(n => `<span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800">@${esc(n)}</span>`).join('')}
+                  ${ns.locationName ? `<span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800">📍${esc(ns.locationName)}</span>` : ''}
+                  ${ns.reasonTh ? `<span class="text-sky-300/80">• ${esc(ns.reasonTh)}</span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+        }
+
+        if (plan.removedShots.length) {
+          html += `<div class="space-y-2 pt-1">
+            <div class="font-semibold text-amber-300">🟡 ช็อตเดิมที่ไม่พบในบทที่แก้ (${activeRem.length} ช็อต — ขึ้นกรอบเหลืองให้คุณไปลบเอง)</div>
+            ${plan.removedShots.map((rs, i) => {
+              const targetSh = proj.shots.find(s => formatShotCode(s) === rs.shotCode);
+              return `
+              <label class="flex items-start gap-2.5 p-2.5 rounded-2xl border ${rs.highlightYellow ? 'bg-amber-950/25 border-amber-400/50' : 'bg-zinc-950/50 border-zinc-800 opacity-60'} cursor-pointer">
+                <input type="checkbox" ${rs.highlightYellow ? 'checked' : ''} onchange="togglePendingSyncRemovedHighlight(${i})" class="mt-0.5 accent-amber-400" />
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono text-[10px] font-bold">${esc(rs.shotCode)}</span>
+                    <span class="text-[11px] text-amber-100 truncate">${esc((targetSh?.promptTh || targetSh?.prompt || '').slice(0, 55))}</span>
+                  </div>
+                  <div class="text-[10px] text-amber-200/80">${esc(rs.reasonTh)}</div>
+                </div>
+              </label>`;
+            }).join('')}
+          </div>`;
+        }
+      }
+      body.innerHTML = html;
+      const topBtnWrap = document.getElementById('syncScenesBackTopWrap');
+      if (topBtnWrap) {
+        topBtnWrap.classList.toggle('hidden', (plan.newShots.length + plan.removedShots.length) < 4);
+      }
+      if (confirmBtn) {
+        confirmBtn.textContent = (activeNew.length || activeRem.length)
+          ? tr(`✅ ยืนยัน (แทรก +${activeNew.length} ช็อต${activeRem.length ? ` • ไฮไลต์สีเหลือง ${activeRem.length} ช็อต` : ''})`, `✅ Apply (+${activeNew.length} new${activeRem.length ? ` • highlight ${activeRem.length}` : ''})`)
+          : tr('✅ ตกลง (อัปเดตสถานะตรงกันแล้ว)', '✅ Done');
+      }
+    }
+
+    let _isApplyingSyncedShots = false;
+
+    async function confirmApplySyncedNewShots() {
+      if (_isApplyingSyncedShots) return;
+      const plan = _pendingSyncPlan;
+      const proj = getActiveProject();
+      if (!plan || !proj || plan.projectId !== proj.id) {
+        closeModal('syncScenesModal');
+        return;
+      }
+
+      _isApplyingSyncedShots = true;
+      const confirmBtn = document.getElementById('syncScenesConfirmBtn');
+      const prevBtnText = confirmBtn ? confirmBtn.textContent : '';
+      const toInsertPreview = (plan.newShots || []).filter(x => x.include);
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = tr(`⏳ กำลังบันทึก +${toInsertPreview.length} ช็อต...`, `⏳ Saving +${toInsertPreview.length} shots...`);
+      }
+      await new Promise(r => setTimeout(r, 20));
+
+      try {
+        const finalChars = [...(proj.characters || [])];
+        const finalLocs = [...(proj.locations || [])];
+        (plan.newCharacters || []).forEach((c, i) => {
+          if (!findMatchingNamedAsset(finalChars, c.name)) {
+            finalChars.push({
+              id: `char-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+              name: c.name || `ตัวละคร ${finalChars.length + 1}`,
+              role: c.role || 'ตัวละคร',
+              description: c.description || '',
+              imageDataUrl: ''
+            });
+          }
+        });
+        (plan.newLocations || []).forEach((l, i) => {
+          if (!findMatchingNamedAsset(finalLocs, l.name)) {
+            finalLocs.push({
+              id: `loc-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+              name: l.name || `ฉาก ${finalLocs.length + 1}`,
+              description: l.description || '',
+              imageDataUrl: ''
+            });
+          }
+        });
+        proj.characters = finalChars;
+        proj.locations = finalLocs;
+
+        const remMap = new Map();
+        (plan.removedShots || []).forEach(r => {
+          if (r.highlightYellow) remMap.set(r.shotCode, r.reasonTh);
+        });
+        proj.shots.forEach(s => {
+          if (!s.code) s.code = formatShotCode(s);
+          const reason = remMap.get(s.code);
+          if (reason) {
+            s.scriptRemovedFlag = true;
+            s.scriptRemovedReason = reason;
+          } else {
+            s.scriptRemovedFlag = false;
+            s.scriptRemovedReason = '';
+          }
+        });
+
+        const toInsert = (plan.newShots || []).filter(x => x.include);
+        const insertedAfterCounts = {};
+        let firstInsertedShotId = '';
+        toInsert.forEach((ns, idx) => {
+          const anchor = ns.insertAfterCode || 'END';
+          let insertIdx = proj.shots.length;
+          if (anchor === 'START') {
+            insertIdx = insertedAfterCounts['START'] || 0;
+            insertedAfterCounts['START'] = insertIdx + 1;
+          } else if (anchor !== 'END') {
+            const anchorIdx = proj.shots.findIndex(sh => !sh._justSyncedInserted && formatShotCode(sh) === anchor);
+            if (anchorIdx >= 0) {
+              const extra = insertedAfterCounts[anchor] || 0;
+              insertIdx = anchorIdx + 1 + extra;
+              insertedAfterCounts[anchor] = extra + 1;
+            }
+          }
+
+          const matchedChars = finalChars.filter(c => (ns.characterNames || []).some(n => {
+            const cn = (c.name || '').toLowerCase();
+            const sn = (n || '').toLowerCase();
+            return cn && sn && (cn.includes(sn) || sn.includes(cn));
+          })).map(c => c.id);
+          const refNeighbor = proj.shots[insertIdx - 1] || proj.shots[insertIdx] || null;
+          const matchedLoc = findMatchingNamedAsset(finalLocs, ns.locationName) || finalLocs.find(l => l.id === refNeighbor?.locationId) || finalLocs[0];
+          const { newNumber, newCode } = computeNextInsertedShotCode(proj, insertIdx);
+
+          const newShot = {
+            id: `shot-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+            number: newNumber,
+            code: newCode,
+            camera: ns.camera || 'Medium Shot',
+            duration: ns.duration || '6s',
+            prompt: ns.promptTh || ns.promptEn || '',
+            promptTh: ns.promptTh || '',
+            promptEn: ns.promptEn || '',
+            dialogue: ns.dialogue || '',
+            characterIds: matchedChars,
+            locationId: matchedLoc?.id || '',
+            imageDataUrl: '',
+            partIcon: '🆕',
+            partLabel: 'เพิ่มใหม่',
+            _justSyncedInserted: true
+          };
+          if (!firstInsertedShotId) firstInsertedShotId = newShot.id;
+          proj.shots.splice(insertIdx, 0, newShot);
+        });
+        proj.shots.forEach(sh => { delete sh._justSyncedInserted; });
+
+        proj._syncedScriptSnapshot = plan.scriptSnapshot || (proj.scriptText || '').trim();
+        ensureAutoPosesForProject(proj, false, { skipPngBake: toInsert.length > 20 || proj.shots.length > 24, skipDbSave: true });
+        await dbPutProject(proj);
+        _pendingSyncPlan = null;
+        closeModal('syncScenesModal');
+
+        const remCnt = remMap.size;
+        if (firstInsertedShotId && proj.shots.length > 30) {
+          const firstIdx = proj.shots.findIndex(x => x.id === firstInsertedShotId);
+          if (firstIdx >= 0) sbFeedPage = Math.floor(firstIdx / SB_FEED_PAGE_SIZE);
+        } else {
+          sbFeedPage = 0;
+        }
+        step = 'storyboard';
+        render();
+        showToast(tr(
+          `✅ ซิงก์สำเร็จ! แทรก +${toInsert.length} ช็อต${remCnt ? ` และติดกรอบเหลืองเตือน ${remCnt} ช็อต` : ''} (ภาพเดิมครบ 100%)`,
+          `✅ Synced +${toInsert.length} shots${remCnt ? `, highlighted ${remCnt} removed` : ''}`
+        ));
+        if (firstInsertedShotId) {
+          setTimeout(() => {
+            document.getElementById('shot-card-' + firstInsertedShotId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 120);
+        }
+      } catch (err) {
+        console.error('confirmApplySyncedNewShots error:', err);
+        showToast(tr('บันทึกช็อตไม่สำเร็จ: ', 'Failed to save synced shots: ') + (err?.message || err));
+      } finally {
+        _isApplyingSyncedShots = false;
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          if (_pendingSyncPlan && prevBtnText) confirmBtn.textContent = prevBtnText;
+        }
       }
     }
 
@@ -1737,13 +3263,17 @@ Art Style: ${style}.${extraNegLine}`;
       return `${shot.locationId || ''}|${r(ps.camYaw)}|${r(ps.camPitch)}|${r(ps.camDist)}|${r(ps.camZoom ?? 1)}|${r(ps.camTargetX)}|${r(ps.camTargetY ?? 0.98)}|${r(ps.camTargetZ)}|${r(ps.bgScale ?? 1)}|${r(ps.bgOffsetY)}|${actorsKey}|${propsKey}`;
     }
 
+    function hasShotPosePreview(shot) {
+      return Boolean(shot && !shot.poseDisabled && (shot.poseImageDataUrl || (shot.poseState && Array.isArray(shot.poseState.actors) && shot.poseState.actors.length)));
+    }
+
     function assembleShotGenerationPayload(proj, shot, resolvedAction = null, forPreview = false) {
       const refs = [];
       const imageQueueSpec = [];
       const chars = (proj?.characters || []).filter(c => (shot.characterIds || []).includes(c.id));
       const loc = (proj?.locations || []).find(l => l.id === shot.locationId);
       const shotProps = (proj?.props || []).filter(pr => (shot.propIds || []).includes(pr.id));
-      const usePoseRef = Boolean(shot.poseImageDataUrl && !shot.poseDisabled);
+      const usePoseRef = hasShotPosePreview(shot);
       let nextImgNum = 1;
 
       if (usePoseRef) {
@@ -1952,7 +3482,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       if (!shot) return;
       shot.isGenerating = true; shot.error = ''; render();
       try {
-        const usePoseRef = Boolean(shot.poseImageDataUrl && !shot.poseDisabled);
+        const usePoseRef = hasShotPosePreview(shot);
         // Auto-translate edited Thai prompt (excluding synced [3D...] bracket summary) into crisp cinematic English before image generation!
         const stripSyncTag = (txt) => (txt || '').replace(/\[(?:กล้อง\/ท่า 3D|3D Pose & Cam):[^\]]*\]\s*/gi, '').trim();
         let effectivePrompt = stripSyncTag(shot.promptEn || shot.prompt || '');
@@ -2092,7 +3622,9 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       _activeAiCmdModalShotId = '';
       _aiCmdThCache = { key: '', th: '' };
       carouselIdx = 0;
-      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+      sbFeedPage = 0;
+      animIsPlaying = false;
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
       animIdx = 0;
     }
 
@@ -2102,7 +3634,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       if (activeProjectId !== p.id) {
         resetTransientProjectRuntimeState();
         activeProjectId = p.id;
-        try { ensureAutoPosesForProject(p); } catch (err) { console.error('switch ensureAutoPoses error:', err); }
+        try { ensureAutoPosesForProject(p, false, { visibleOnlyFrom: 0, visibleCount: 24 }); } catch (err) { console.error('switch ensureAutoPoses error:', err); }
       }
       const nextStep = targetStep || ((p.shots || []).length ? 'storyboard' : 'script');
       setStep(nextStep);
@@ -2170,7 +3702,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
           </div>
         </div>
 
-        <!-- CapCut-style Horizontal Project Thumbnail Strip -->
+        <!-- Vertical Wrapping Project Thumbnail Grid (shows all projects downward) -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="text-xs font-semibold text-zinc-200">${tr(`โปรเจกต์ทั้งหมด (${projects.length})`, `All Projects (${projects.length})`)}</div>
@@ -2180,25 +3712,27 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             </div>
           </div>
 
-          <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
             ${filteredProjs.length ? filteredProjs.map(p => {
               const thumb = getProjectThumbUrl(p);
               const shotCnt = (p.shots || []).length;
               const isAct = p.id === activeProj.id;
               return `
-              <button type="button" onclick="openProjectFromHome('${p.id}')" class="shrink-0 w-[108px] sm:w-[120px] text-left group space-y-1.5">
-                <div class="relative aspect-square rounded-2xl overflow-hidden bg-[#121217] border ${isAct ? 'border-sky-400 ring-2 ring-sky-400/25' : 'border-zinc-800 group-hover:border-zinc-600'} flex items-center justify-center transition">
-                  ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />` : `<div class="flex flex-col items-center gap-1 text-zinc-500"><span class="text-2xl">🎞️</span><span class="text-[9px]">${p.aspectRatio || '16:9'}</span></div>`}
-                  <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 py-1.5 flex items-center justify-between">
-                    <span class="text-[10px] font-medium text-white">🎬 ${shotCnt} ${tr('ช็อต', 'shots')}</span>
+              <div class="relative w-full min-w-0 group">
+                ${projects.length > 1 ? `<button type="button" onclick="event.stopPropagation();confirmDeleteProjectById('${p.id}')" title="${tr('ลบโปรเจกต์นี้', 'Delete this project')}" class="absolute top-1.5 left-1.5 z-10 w-6 h-6 rounded-full bg-black/75 hover:bg-rose-600 border border-white/20 text-zinc-200 hover:text-white text-[11px] flex items-center justify-center shadow transition">🗑️</button>` : ''}
+                <button type="button" onclick="openProjectFromHome('${p.id}')" class="w-full min-w-0 text-left space-y-1.5 block">
+                  <div class="relative aspect-square rounded-2xl overflow-hidden bg-[#121217] border ${isAct ? 'border-sky-400 ring-2 ring-sky-400/25' : 'border-zinc-800 group-hover:border-zinc-600'} flex items-center justify-center transition">
+                    ${thumb ? `<img src="${thumb}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />` : `<div class="flex flex-col items-center gap-1 text-zinc-500"><span class="text-2xl">🎞️</span><span class="text-[9px]">${p.aspectRatio || '16:9'}</span></div>`}
+                    <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 py-1.5 flex items-center justify-between">
+                      <span class="text-[10px] font-medium text-white">🎬 ${shotCnt} ${tr('ช็อต', 'shots')}</span>
+                    </div>
+                    ${isAct ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-sky-500 text-[9px] font-bold text-black shadow">${tr('ล่าสุด', 'Active')}</span>` : ''}
                   </div>
-                  ${isAct ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-sky-500 text-[9px] font-bold text-black shadow">${tr('ล่าสุด', 'Active')}</span>` : ''}
-                </div>
-                <div class="text-[11px] font-medium text-zinc-200 truncate px-0.5">${esc(p.title)}</div>
-                <div class="text-[9px] text-zinc-500 px-0.5">${(p.characters || []).length} ${tr('ตัวละคร', 'chars')} • ${p.aspectRatio || '16:9'}</div>
-              </button>`;
-            }).join('') : `<div class="text-xs text-zinc-500 py-6 px-2">${tr('ไม่พบโปรเจกต์ที่ค้นหา', 'No matching projects')}</div>`}
-            <button type="button" onclick="openModal('projectsModal')" title="${tr('ดูรายการและลบ/จัดการโปรเจกต์', 'Open project manager')}" class="shrink-0 w-10 aspect-square rounded-2xl bg-[#121217] hover:bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white text-lg transition">›</button>
+                  <div class="text-[11px] font-medium text-zinc-200 truncate px-0.5">${esc(p.title)}</div>
+                  <div class="text-[9px] text-zinc-500 px-0.5">${(p.characters || []).length} ${tr('ตัวละคร', 'chars')} • ${p.aspectRatio || '16:9'}</div>
+                </button>
+              </div>`;
+            }).join('') : `<div class="col-span-full text-xs text-zinc-500 py-6 px-2">${tr('ไม่พบโปรเจกต์ที่ค้นหา', 'No matching projects')}</div>`}
           </div>
         </div>
 
@@ -2237,6 +3771,17 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
     }
 
     function renderScript(proj) {
+      ensureProjectActs(proj);
+      const isActsMode = proj.scriptMode === 'acts';
+      const curAct = proj.activeAct || 1;
+      const curActKey = `act${curAct}`;
+      const activeText = isActsMode ? (proj.acts[curActKey] || '') : (proj.scriptText || '');
+      const hasPrevDraft = isActsMode ? (_prevScriptDrafts[`${proj.id}_${curActKey}`] !== undefined) : (_prevScriptDrafts[proj.id] !== undefined);
+      const actMetaList = [
+        { n: 1, key: 'act1', title: tr('องก์ที่ 1', 'Act 1'), sub: tr('ปูเรื่อง & จุดเริ่มต้น', 'Setup'), cnt: countScenesInScriptText(proj.acts.act1) },
+        { n: 2, key: 'act2', title: tr('องก์ที่ 2', 'Act 2'), sub: tr('เผชิญปัญหา & พัฒนา', 'Confrontation'), cnt: countScenesInScriptText(proj.acts.act2) },
+        { n: 3, key: 'act3', title: tr('องก์ที่ 3', 'Act 3'), sub: tr('วิกฤต & บทสรุป', 'Climax & End'), cnt: countScenesInScriptText(proj.acts.act3) }
+      ];
       return `
       <div class="space-y-5">
         <div class="space-y-2">
@@ -2262,20 +3807,157 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
         </div>
 
         <div class="rounded-2xl bg-[#121217] border border-zinc-800 p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-zinc-400">${tr('พิมพ์ไอเดีย คีย์เวิร์ด หรือบทหนัง (รองรับภาษาไทย)', 'Write your story idea, keywords, or script')}</span>
-            <button onclick="startVoiceThai()" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">${tr('🎙️ พูดใส่ไมค์', '🎙️ Voice Input')}</button>
+          <div class="flex items-center justify-between gap-2 text-xs flex-wrap">
+            <span class="text-zinc-300 font-medium">${isActsMode ? tr(`📝 บทเฉพาะ "องก์ที่ ${curAct}" (${actMetaList[curAct - 1].sub})`, `📝 Script for Act ${curAct} (${actMetaList[curAct - 1].sub})`) : tr('พิมพ์ไอเดีย คีย์เวิร์ด หรือบทหนัง (รองรับภาษาไทย)', 'Write your story idea, keywords, or script')}</span>
+            <div class="flex items-center gap-1.5">
+              ${hasPrevDraft ? `<button type="button" onclick="restorePrevScriptDraft()" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 text-[11px]">${tr('↺ คืนข้อความเดิม', '↺ Undo Draft')}</button>` : ''}
+              <button onclick="startVoiceThai()" class="px-3 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200">${tr('🎙️ พูดใส่ไมค์', '🎙️ Voice Input')}</button>
+            </div>
           </div>
-          <textarea rows="9" oninput="updateScriptText(this.value)" placeholder="${tr('พิมพ์เรื่องย่อหรือคีย์เวิร์ดภาษาไทย...', 'Enter your script or scene ideas...')}" class="w-full bg-transparent text-sm text-zinc-100 leading-relaxed focus:outline-none resize-none">${esc(proj.scriptText)}</textarea>
+          <textarea rows="12" oninput="updateScriptText(this.value)" placeholder="${isActsMode ? tr(`พิมพ์โครงเรื่องหรือเหตุการณ์ของ "องก์ที่ ${curAct}" ที่นี่... หรือกด "✍️ ขั้นที่ 1" ด้านล่างเพื่อให้ AI เขียนต่อจากองก์ก่อนหน้าให้อัตโนมัติ`, `Write notes or script for Act ${curAct}, or click Step 1 below to AI-draft it in continuity...`) : tr('พิมพ์เรื่องย่อ ไอเดีย หรือคีย์เวิร์ดสั้น ๆ แล้วกด "AI แต่งบท & แตกซีนให้ดูก่อน" ด้านล่างได้เลย...', 'Enter your story idea or brief, then click "AI Draft Script & Scenes" below...')}" class="w-full bg-transparent text-sm text-zinc-100 leading-relaxed focus:outline-none resize-y">${esc(activeText)}</textarea>
+          ${proj.shots.length ? `<div class="pt-1 border-t border-zinc-800/70 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-zinc-500">${tr(`มีบทพูดและภาพอยู่แล้ว ${proj.shots.length} ช็อต`, `${proj.shots.length} existing shots saved`)}</span>
+            <button type="button" onclick="loadExistingShotsIntoScriptText()" class="text-[11px] text-sky-300 hover:text-sky-200 underline">${tr(`📋 ดึงบทพูดจาก ${proj.shots.length} ช็อตเดิมมาแสดง/แก้ที่นี่`, `📋 Load ${proj.shots.length} existing shots here`)}</button>
+          </div>` : ''}
         </div>
 
+        ${(() => {
+          const targetInfo = getEffectiveSceneTarget(proj);
+          const autoPlan = computeAutoStoryParts(proj);
+          const actMin = isActsMode ? Math.max(4, Math.round(targetInfo.minCuts / 3)) : targetInfo.minCuts;
+          const actMax = isActsMode ? Math.max(actMin + 2, Math.round(targetInfo.maxCuts / 3)) : targetInfo.maxCuts;
+          const step1Range = isActsMode ? `${actMin}-${actMax}` : (autoPlan.numParts > 1 ? `${autoPlan.parts.length} ช่วง • ~${targetInfo.rangeStr} ซีน` : targetInfo.rangeStr);
+          const detectedScenes = countScenesInScriptText(proj.scriptText);
+          const detectedActScenes = isActsMode ? countScenesInScriptText(activeText) : detectedScenes;
+          const analyzeBatches = splitScriptIntoBatchesForAnalyze(proj.scriptText);
+          const totalShotSec = (proj.shots || []).reduce((acc, s) => acc + parseShotDurationSec(s.duration), 0);
+          const durMinVal = parseFloat(proj.targetDurationMin || 0) || '';
+          const exactScenesVal = parseInt(proj.targetExactScenes || 0, 10) || '';
+          const isDurationMode = Boolean(durMinVal && !exactScenesVal);
+          const isScenesMode = !isDurationMode;
+          return `
         <div class="space-y-2.5">
-          <button ${isAnalyzing ? 'disabled' : ''} onclick="analyzeScript()" class="w-full py-3.5 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 disabled:opacity-50 transition">
-            ${isAnalyzing ? tr('⏳ กำลังแตกบทด้วย Gemini...', '⏳ Analyzing script with Gemini...') : tr('✨ AI แตกตัวละคร ฉาก และช็อตอัตโนมัติ', '✨ AI Breakdown: Characters, Locations & Shots')}
-          </button>
+          <div class="p-3 rounded-2xl bg-[#121217] border border-zinc-800 space-y-2">
+            <!-- Merged Structure Mode (moved here from top box) + Target Runtime summary -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#09090c] border border-zinc-800 text-[11px]">
+                <button type="button" onclick="setScriptMode('single')" class="px-2.5 py-1 rounded-lg font-medium transition ${!isActsMode ? 'bg-white text-black font-semibold shadow' : 'text-zinc-300 hover:text-white'}">📄 ${tr('บทเดียวทั้งเรื่อง', 'Single Script')}</button>
+                <button type="button" onclick="setScriptMode('acts')" class="px-2.5 py-1 rounded-lg font-medium transition ${isActsMode ? 'bg-indigo-500/30 border border-indigo-400/60 text-indigo-100 font-semibold' : 'text-zinc-300 hover:text-white'}">🎭 ${tr('โหมดแบ่ง 3 องก์ (1/2/3)', '3-Act Mode')}</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" ${(isOrganizingActs || isDraftingScript || isAnalyzing || isSyncingScriptDiff) ? 'disabled' : ''} onclick="organizeScriptIntoThreeActsWithAI()" class="px-2 py-1 rounded-full bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/50 text-indigo-200 text-[10px] font-semibold disabled:opacity-50 transition">
+                  ${isOrganizingActs ? tr('⏳ กำลังจัด 3 องก์...', '⏳ Organizing...') : tr('✨ จัดลง 3 องก์', '✨ 3-Act Split')}
+                </button>
+                <span class="text-sky-300 font-mono text-[10px]">${tr(targetInfo.labelTh, targetInfo.labelEn)}</span>
+              </div>
+            </div>
+            ${isActsMode ? `
+              <div class="grid grid-cols-3 gap-1.5">
+                ${actMetaList.map(a => `
+                  <button type="button" onclick="selectScriptAct(${a.n})" class="p-2 rounded-xl border text-left transition ${curAct === a.n ? 'bg-sky-500/20 border-sky-400 text-white ring-1 ring-sky-400/30' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-bold">${a.title}</span>
+                      <span id="actSceneCountBadge-${a.n}" class="px-1.5 py-0.5 rounded-full bg-zinc-800 text-[9px] text-zinc-300">${a.cnt ? `${a.cnt} ซีน` : (proj.acts[a.key].trim() ? 'มีบท' : 'ว่าง')}</span>
+                    </div>
+                    <div class="text-[10px] opacity-80 truncate mt-0.5">${a.sub}</div>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <!-- Row 1: Movie Runtime Target (เลือกระยะเวลาเอง + 1..15 นาที + Custom Minutes Input) -->
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <button type="button" onclick="pickCustomDurationMode()" class="px-2.5 py-1 rounded-lg border transition ${isDurationMode ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">⏱️ ${tr('เลือกระยะเวลาเอง', 'Custom Time')}</button>
+              ${[1, 2, 3, 5, 10, 15].map(m => `
+                <button type="button" onclick="updateTargetDurationMin(${m})" class="px-2.5 py-1 rounded-lg border transition ${durMinVal === m ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">${m} ${tr('นาที', 'min')}</button>
+              `).join('')}
+              <div class="flex items-center gap-1 ml-auto">
+                <input id="customDurationMinInput" type="number" min="0.5" max="60" step="0.5" value="${durMinVal}" onchange="updateTargetDurationMin(this.value)" placeholder="${tr('นาที...', 'min...')}" class="w-16 bg-[#09090c] border ${isDurationMode ? 'border-sky-400/70' : 'border-zinc-700'} focus:border-sky-400 rounded-lg px-2 py-1 text-[11px] text-white text-center focus:outline-none" />
+                <span class="text-[10px] text-zinc-500">${tr('นาที', 'm')}</span>
+              </div>
+            </div>
+
+            <!-- Row 2: Scene Count Target (เลือกซีนเอง + 8-12 / 12-16 / 18-24 + Custom Exact Scenes Input) -->
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <button type="button" onclick="pickCustomScenesMode()" class="px-2.5 py-1 rounded-lg border transition ${isScenesMode ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">🎬 ${tr('เลือกซีนเอง', 'By Scenes')}</button>
+              ${[['8-12', tr('8–12 ซีน (กระชับ)', '8–12 Scenes')], ['12-16', tr('12–16 ซีน (แนะนำ)', '12–16 Scenes ★')], ['18-24', tr('18–24 ซีน (ละเอียด)', '18–24 Scenes')]].map(([rv, rlbl]) => {
+                const curR = proj.targetSceneRange || '12-16';
+                const isSel = isScenesMode && !exactScenesVal && curR === rv;
+                return `<button type="button" onclick="updateSceneTargetRange('${rv}')" class="px-2.5 py-1 rounded-lg border font-medium transition ${isSel ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">${rlbl}</button>`;
+              }).join('')}
+              <div class="flex items-center gap-1 ml-auto">
+                <input id="customExactScenesInput" type="number" min="3" max="300" step="1" value="${exactScenesVal}" onchange="updateTargetExactScenes(this.value)" placeholder="${tr('ซีน...', '100...')}" class="w-16 bg-[#09090c] border ${exactScenesVal ? 'border-emerald-400/80' : 'border-zinc-700'} focus:border-emerald-400 rounded-lg px-2 py-1 text-[11px] text-white text-center focus:outline-none" />
+                <span class="text-[10px] text-zinc-500">${tr('ซีน', 'sc')}</span>
+              </div>
+            </div>
+
+            <!-- Automatic Part Icons Strip (No Manual Act Switching Needed!) -->
+            ${!isActsMode ? `
+              <div class="pt-1.5 border-t border-zinc-800/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-[10px]">
+                  <span class="text-emerald-300 font-medium">✨ ${autoPlan.numParts > 1 ? tr(`ระบบแบ่งเป็น ${autoPlan.numParts} ช่วงต่อเนื่องอัตโนมัติ (กดปุ่มเดียวเดินเรื่องต่อจนจบ)`, `Auto-split into ${autoPlan.numParts} seamless parts (one-click pipeline)`) : tr('ความยาวนี้แต่งจบครบใน 1 ช่วงเดียว', 'Completes cleanly in 1 single pass')}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${autoPlan.parts.map(pt => {
+                    const isRunningThis = autoBatchStatus && autoBatchStatus.cur === pt.index;
+                    const isDoneThis = autoBatchStatus ? (pt.index < autoBatchStatus.cur) : (proj.scriptText || '').includes(`ช่วงที่ ${pt.index}/${pt.total}:`);
+                    return `
+                      <div class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border text-[10px] transition ${isRunningThis ? 'bg-sky-500/25 border-sky-400 text-white animate-pulse' : isDoneThis ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200' : 'bg-[#09090c] border-zinc-800 text-zinc-300'}">
+                        <span>${isRunningThis ? '⏳' : isDoneThis ? '✅' : pt.icon}</span>
+                        <span class="font-semibold">${tr(`ช่วง ${pt.index}`, `Pt ${pt.index}`)}:</span>
+                        <span class="opacity-85">${pt.role}</span>
+                        <span class="text-[9px] text-zinc-500 font-mono">(${pt.sceneSpanLabel})</span>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Live Runtime Readout for Script / Storyboard -->
+            <div class="pt-1 border-t border-zinc-800/70 flex items-center justify-between gap-2 text-[10px] text-zinc-400 flex-wrap">
+              <span id="scriptLiveRuntimeInfo">${isActsMode ? tr(`📄 องก์ ${curAct}: ${detectedActScenes} ซีน | รวม 3 องก์: ${detectedScenes} ซีน (~${formatSecMinTh(detectedScenes * 6.5)})`, `📄 Act ${curAct}: ${detectedActScenes} scenes | Total: ${detectedScenes} (~${formatSecMinTh(detectedScenes * 6.5)})`) : (detectedScenes ? tr(`📄 พบในบทตอนนี้: ${detectedScenes} ซีน (~${formatSecMinTh(detectedScenes * 6.5)})`, `📄 In script: ${detectedScenes} scenes (~${formatSecMinTh(detectedScenes * 6.5)})`) : tr('📄 ยังไม่พบหัวข้อ "ซีนที่ 1, 2..." ในบท', '📄 No numbered scenes detected yet'))}</span>
+              ${proj.shots.length ? `<span class="text-emerald-300 font-mono">${tr(`🎬 สตอรี่บอร์ดจริง: ${proj.shots.length} ช็อต (${formatSecMinTh(totalShotSec)})`, `🎬 Storyboard: ${proj.shots.length} shots (${formatSecMinTh(totalShotSec)})`)}</span>` : ''}
+            </div>
+
+            ${autoBatchStatus ? `
+              <div class="p-2 rounded-xl bg-sky-950/40 border border-sky-400/50 flex items-center justify-between gap-2 text-xs">
+                <span class="text-sky-200 font-medium">${autoBatchStatus.icon || '⏳'} ${autoBatchStatus.kind === 'draft' ? tr(`กำลังเขียนบท ${autoBatchStatus.title} (ช่วง ${autoBatchStatus.cur}/${autoBatchStatus.total})...`, `Drafting ${autoBatchStatus.title} (${autoBatchStatus.cur}/${autoBatchStatus.total})...`) : autoBatchStatus.kind === 'sync' ? tr(`กำลังซิงก์เทียบซีน (${autoBatchStatus.title} • ${autoBatchStatus.cur}/${autoBatchStatus.total})...`, `Syncing ${autoBatchStatus.cur}/${autoBatchStatus.total}...`) : tr(`กำลังแตกตัวละคร ฉาก & ช็อต (${autoBatchStatus.title} • ${autoBatchStatus.cur}/${autoBatchStatus.total})...`, `Breaking down ${autoBatchStatus.cur}/${autoBatchStatus.total}...`)}</span>
+                <button type="button" onclick="requestStopAutoBatch()" class="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-rose-500/25 border border-zinc-700 text-[10px] text-rose-200 shrink-0">⏹️ ${tr('หยุดหลังช่วงนี้', 'Stop')}</button>
+              </div>
+            ` : ''}
+
+            <button type="button" ${(isDraftingScript || isAnalyzing || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="draftScriptScenesWithAI()" class="w-full py-3 rounded-full bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400 text-black text-sm font-semibold hover:opacity-95 disabled:opacity-50 transition shadow">
+              ${isDraftingScript ? tr(`⏳ กำลังแต่งบท (${autoBatchStatus ? `ช่วง ${autoBatchStatus.cur}/${autoBatchStatus.total}` : step1Range})...`, `⏳ Drafting...`) : (isActsMode ? tr(`✍️ ขั้นที่ 1: AI แต่ง/ซอย "องก์ที่ ${curAct}" (${step1Range} ซีน • 5–8 วิ/ซีน)`, `✍️ Step 1: AI Draft Act ${curAct} (${step1Range} Scenes • 5–8s)`) : (autoPlan.numParts > 1 ? tr(`✍️ ขั้นที่ 1: AI แต่งบท & แบ่ง ${autoPlan.numParts} ช่วงอัตโนมัติ (${targetInfo.hasExactScenes ? `${targetInfo.exactScenes} ซีน` : `~${targetInfo.durMin || Math.round((targetInfo.minCuts + targetInfo.maxCuts) / 2 * 6.5 / 60)} นาที`})`, `✍️ Step 1: AI Auto-Draft ${autoPlan.numParts} Parts`) : tr(`✍️ ขั้นที่ 1: AI แต่งเรื่อง & แตก ${step1Range} ซีน (ซีนละ 5–8 วิ)`, `✍️ Step 1: AI Draft ${step1Range} Scenes (5–8s each)`)))}
+            </button>
+          </div>`;
+        })()}
+          ${proj.shots.length ? `
+            <button type="button" ${(isAnalyzing || isDraftingScript || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="syncNewScriptScenesIntoStoryboard()" class="w-full py-3.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border ${hasScriptChangedSinceSync(proj) ? 'border-amber-400 ring-2 ring-amber-400/25' : 'border-emerald-400/60'} text-emerald-100 text-sm font-semibold disabled:opacity-50 transition shadow">
+              ${isSyncingScriptDiff
+                ? tr(`⏳ กำลังซิงก์เทียบซีน${autoBatchStatus?.kind === 'sync' ? ` (${autoBatchStatus.title} • ${autoBatchStatus.cur}/${autoBatchStatus.total})` : ''}...`, '⏳ Diffing script changes with Storyboard...')
+                : tr(`🔄 ซิงก์บทที่แก้เข้า Storyboard (${proj.shots.length} ช็อตเดิม)`, `🔄 Sync Script Edits into Storyboard (${proj.shots.length} Existing Shots)`)}
+            </button>
+            ${isActsMode && !(proj.shots || []).some(s => Number(s.actNumber) === curAct) ? `
+              <button type="button" ${(isAnalyzing || isDraftingScript || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="analyzeScript(${curAct})" class="w-full py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-sky-400/45 text-sky-200 text-xs font-medium disabled:opacity-50 transition">
+                ${isAnalyzing ? tr(`⏳ กำลังแตกองก์ที่ ${curAct}...`, `⏳ Breaking down Act ${curAct}...`) : tr(`➕ แตกตัวละคร ฉาก & ช็อตเฉพาะ "องก์ที่ ${curAct}" (เก็บช็อตเดิมไว้ครบ)`, `➕ Breakdown Act ${curAct} (Keep Existing Shots)`)}
+              </button>
+            ` : ''}
+          ` : isActsMode ? `
+            <button type="button" ${(isAnalyzing || isDraftingScript || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="analyzeScript(${curAct})" class="w-full py-3.5 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 disabled:opacity-50 transition">
+              ${isAnalyzing ? tr(`⏳ กำลังแตกตัวละคร ฉาก & ช็อต องก์ที่ ${curAct}...`, `⏳ Breaking down Act ${curAct}...`) : tr(`✨ ขั้นที่ 2: แตกตัวละคร ฉาก & ช็อต "องก์ที่ ${curAct}"`, `✨ Step 2: Breakdown Act ${curAct}`)}
+            </button>
+            <button type="button" ${(isAnalyzing || isDraftingScript || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="analyzeScript('all')" class="w-full py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-medium disabled:opacity-50 transition">
+              ${tr(`🎬 แตกช็อตทีเดียวครบทั้ง 3 องก์`, `🎬 Breakdown All 3 Acts Together`)}
+            </button>
+          ` : `
+            <button type="button" ${(isAnalyzing || isDraftingScript || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="analyzeScript('all')" class="w-full py-3.5 rounded-full bg-white text-black text-sm font-semibold hover:bg-zinc-200 disabled:opacity-50 transition">
+              ${isAnalyzing ? tr(`⏳ กำลังแตกตัวละคร ฉาก และช็อต${autoBatchStatus ? ` (${autoBatchStatus.cur}/${autoBatchStatus.total})` : ''}...`, '⏳ Breaking down Characters, Locations & Shots...') : tr('✨ ขั้นที่ 2: AI แตกตัวละคร ฉาก และช็อตทั้งหมดอัตโนมัติ', '✨ Step 2: AI Breakdown All Parts, Assets & Shots')}
+            </button>
+          `}
           <button onclick="setStep('assets')" class="w-full py-2.5 rounded-full bg-[#121217] border border-zinc-800 text-zinc-300 text-xs">
             ${tr(`ข้ามไปจัดการตัวละครและฉากเอง (${proj.characters.length} ตัวละคร, ${proj.locations.length} ฉาก) →`, `Skip to Assets (${proj.characters.length} Characters, ${proj.locations.length} Locations) →`)}
           </button>
+          ${proj.shots.length ? `<div class="text-center pt-0.5"><button type="button" ${(isAnalyzing || isDraftingScript || isOrganizingActs || isSyncingScriptDiff) ? 'disabled' : ''} onclick="confirmResetAndReAnalyzeScript()" class="text-[11px] text-zinc-500 hover:text-amber-300 underline disabled:opacity-40">${isAnalyzing ? tr('⏳ กำลังรื้อสร้างช็อตใหม่...', '⏳ Rebuilding...') : tr('↺ ต้องการรื้อสร้างตัวละคร ฉาก & ช็อตใหม่หมดตั้งแต่ต้น (ล้างของเดิม)', '↺ Reset & Rebuild All Shots From Scratch')}</button></div>` : ''}
         </div>
       </div>`;
     }
@@ -2466,10 +4148,102 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       </div>`;
     }
 
+    const SB_FEED_PAGE_SIZE = 24;
+    let sbFeedPage = 0;
+
+    function setSbFeedPage(nextPage) {
+      const proj = getActiveProject();
+      const total = (proj?.shots || []).length;
+      const totalPages = Math.max(1, Math.ceil(total / SB_FEED_PAGE_SIZE));
+      sbFeedPage = Math.max(0, Math.min(totalPages - 1, parseInt(nextPage, 10) || 0));
+      if (proj && total > 60) {
+        try { ensureAutoPosesForProject(proj, false, { visibleOnlyFrom: sbFeedPage * SB_FEED_PAGE_SIZE, visibleCount: SB_FEED_PAGE_SIZE, skipDbSave: true }); } catch {}
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getDuplicateEmptySyncedIndices(proj) {
+      const shots = proj?.shots || [];
+      if (shots.length <= 40) return [];
+      const seenSyncedKeys = new Set();
+      const dupIndices = [];
+      shots.forEach((s, idx) => {
+        if (s.imageDataUrl) return;
+        if (s.partLabel !== 'เพิ่มใหม่') return;
+        const k = `${(s.promptTh || s.prompt || '').trim()}|${(s.dialogue || '').trim()}`;
+        if (!k || k === '|') return;
+        if (seenSyncedKeys.has(k)) {
+          dupIndices.push(idx);
+        } else {
+          seenSyncedKeys.add(k);
+        }
+      });
+      return dupIndices;
+    }
+
+    async function cleanupDuplicateSyncedShots() {
+      const proj = getActiveProject();
+      const dupIndices = getDuplicateEmptySyncedIndices(proj);
+      if (!dupIndices.length) {
+        showToast(tr('ไม่พบช็อตซ้ำในโปรเจกต์นี้ครับ', 'No duplicate empty synced shots found'));
+        return;
+      }
+      const remainCnt = proj.shots.length - dupIndices.length;
+      if (!confirm(tr(
+        `พบช็อตเพิ่มซ้ำ (ยังไม่มีภาพ) จำนวน ${dupIndices.length} ช็อต\nต้องการลบเฉพาะช็อตซ้ำออกให้เหลือ ${remainCnt} ช็อตหรือไม่?\n(ภาพที่เจนไว้แล้วและช็อตต้นฉบับจะอยู่ครบ 100%)`,
+        `Found ${dupIndices.length} duplicate empty synced shots.\nRemove duplicates cleanly and keep ${remainCnt} shots?`
+      ))) return;
+
+      const dupSet = new Set(dupIndices);
+      proj.shots = proj.shots.filter((_, i) => !dupSet.has(i));
+      // Cleanly renumber sequential integer shots while keeping Sxx.y sub-codes tidy
+      let curMaj = 0;
+      proj.shots.forEach((s, i) => {
+        const curCode = formatShotCode(s);
+        if (!curCode.includes('.')) {
+          curMaj++;
+          s.number = curMaj;
+          s.code = `S${String(curMaj).padStart(2, '0')}`;
+        }
+      });
+      sbFeedPage = 0;
+      await dbPutProject(proj);
+      render();
+      showToast(tr(`🧹 ล้างช็อตซ้ำออก ${dupIndices.length} ช็อตแล้ว! เหลือ ${proj.shots.length} ช็อต`, `🧹 Removed ${dupIndices.length} duplicates (${proj.shots.length} shots left)`));
+    }
+
     function renderStoryboard(proj) {
       const missing = proj.shots.filter(s => !s.imageDataUrl).length;
-      const list = sbView === 'carousel' ? (proj.shots[carouselIdx] ? [proj.shots[carouselIdx]] : []) : proj.shots;
+      const removedFlagged = proj.shots.filter(s => s.scriptRemovedFlag).length;
+      const scriptEditedFlag = hasScriptChangedSinceSync(proj);
+      const totalShots = proj.shots.length;
+      const usePagination = sbView === 'feed' && totalShots > 30;
+      const totalPages = usePagination ? Math.max(1, Math.ceil(totalShots / SB_FEED_PAGE_SIZE)) : 1;
+      if (sbFeedPage >= totalPages) sbFeedPage = totalPages - 1;
+      if (sbFeedPage < 0) sbFeedPage = 0;
+      const pageStart = usePagination ? sbFeedPage * SB_FEED_PAGE_SIZE : 0;
+      const pageEnd = usePagination ? Math.min(totalShots, pageStart + SB_FEED_PAGE_SIZE) : totalShots;
+      const list = sbView === 'carousel'
+        ? (proj.shots[carouselIdx] ? [proj.shots[carouselIdx]] : [])
+        : (usePagination ? proj.shots.slice(pageStart, pageEnd) : proj.shots);
+      const dupSyncCount = totalShots > 300 ? getDuplicateEmptySyncedIndices(proj).length : 0;
       const aspectCls = proj.aspectRatio === '9:16' ? 'aspect-[9/16] max-w-[260px] mx-auto' : proj.aspectRatio === '1:1' ? 'aspect-square max-w-[340px] mx-auto' : 'aspect-video w-full';
+      const pagerBarHtml = usePagination ? `
+        <div class="p-2.5 rounded-2xl bg-[#121217] border border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="text-zinc-300 font-medium">
+            ${tr(`📄 หน้า ${sbFeedPage + 1}/${totalPages} • แสดงช็อต ${pageStart + 1}–${pageEnd} จาก ${totalShots}`, `📄 Page ${sbFeedPage + 1}/${totalPages} • Shots ${pageStart + 1}–${pageEnd} of ${totalShots}`)}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" ${sbFeedPage <= 0 ? 'disabled' : ''} onclick="setSbFeedPage(0)" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 disabled:opacity-35">⏮</button>
+            <button type="button" ${sbFeedPage <= 0 ? 'disabled' : ''} onclick="setSbFeedPage(${sbFeedPage - 1})" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 disabled:opacity-35">◀ ${tr('ก่อน', 'Prev')}</button>
+            <select onchange="setSbFeedPage(this.value)" class="bg-[#09090c] border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-white">
+              ${Array.from({ length: totalPages }, (_, pi) => `<option value="${pi}" ${pi === sbFeedPage ? 'selected' : ''}>${tr('หน้า', 'Pg')} ${pi + 1} (${pi * SB_FEED_PAGE_SIZE + 1}–${Math.min(totalShots, (pi + 1) * SB_FEED_PAGE_SIZE)})</option>`).join('')}
+            </select>
+            <button type="button" ${sbFeedPage >= totalPages - 1 ? 'disabled' : ''} onclick="setSbFeedPage(${sbFeedPage + 1})" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 disabled:opacity-35">${tr('ถัดไป', 'Next')} ▶</button>
+            <button type="button" ${sbFeedPage >= totalPages - 1 ? 'disabled' : ''} onclick="setSbFeedPage(${totalPages - 1})" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200 disabled:opacity-35">⏭</button>
+          </div>
+        </div>` : '';
 
       return `
       <div class="space-y-4">
@@ -2479,6 +4253,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             <p class="text-xs text-zinc-400">${tr('แตะ @ตัวละคร / ฉาก เพื่อส่งภาพ Ref ไปคุมความต่อเนื่อง', 'Tag @Characters & Locations to preserve visual continuity')}</p>
           </div>
           <div class="flex items-center gap-1.5">
+            ${proj.shots.length ? `<button type="button" ${isSyncingScriptDiff?'disabled':''} onclick="syncNewScriptScenesIntoStoryboard()" class="px-2.5 py-1.5 rounded-full border text-xs font-medium disabled:opacity-50 transition ${scriptEditedFlag ? 'bg-amber-500/20 border-amber-400 text-amber-200 animate-pulse' : 'bg-[#121217] hover:bg-zinc-800 border-zinc-700 text-emerald-300'}" title="${tr('เช็กซีนเพิ่มใหม่/ซีนที่ถูกลบจากหน้า Script', 'Sync script edits with Storyboard')}">${isSyncingScriptDiff ? (autoBatchStatus?.kind === 'sync' ? `⏳ ${autoBatchStatus.cur}/${autoBatchStatus.total}` : '⏳...') : tr(scriptEditedFlag ? '🔄 บทถูกแก้ • ซิงก์ซีน' : '🔄 ซิงก์บท', scriptEditedFlag ? '🔄 Sync Edits' : '🔄 Sync')}</button>` : ''}
             <div class="inline-flex rounded-full bg-[#121217] border border-zinc-800 p-0.5 text-xs">
               <button onclick="sbView='feed';render()" class="px-3 py-1 rounded-full ${sbView==='feed'?'bg-zinc-700 text-white':'text-zinc-400'}">${tr('ฟีด', 'Feed')}</button>
               <button onclick="sbView='carousel';render()" class="px-3 py-1 rounded-full ${sbView==='carousel'?'bg-zinc-700 text-white':'text-zinc-400'}">${tr('ปัดการ์ด', 'Cards')}</button>
@@ -2486,6 +4261,24 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             <button onclick="addShot()" class="px-3 py-1.5 rounded-full bg-white text-black text-xs font-semibold">${tr('+ ช็อต', '+ Shot')}</button>
           </div>
         </div>
+
+        ${dupSyncCount > 0 ? `
+          <div class="p-3 rounded-2xl bg-amber-950/35 border border-amber-400/60 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+            <span>⚠️ ${tr(`พบช็อตเพิ่มซ้ำ (ยังไม่มีภาพ) จำนวน ${dupSyncCount} ช็อต จากการกดยืนยันหลายครั้ง`, `Found ${dupSyncCount} duplicate empty synced shots from repeated clicks`)}</span>
+            <button type="button" onclick="cleanupDuplicateSyncedShots()" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs shrink-0 transition">🧹 ${tr(`ล้างช็อตซ้ำเหลือ ${totalShots - dupSyncCount} ช็อต`, `Remove ${dupSyncCount} Duplicates`)}</button>
+          </div>
+        ` : ''}
+
+        ${isSyncingScriptDiff && autoBatchStatus?.kind === 'sync' ? `
+          <div class="p-2.5 rounded-2xl bg-sky-950/45 border border-sky-400/50 flex items-center justify-between gap-2 text-xs">
+            <span class="text-sky-200 font-medium">${autoBatchStatus.icon || '🔄'} ${tr(`กำลังซิงก์เทียบซีน (${autoBatchStatus.title} • ช่วง ${autoBatchStatus.cur}/${autoBatchStatus.total})...`, `Syncing (${autoBatchStatus.cur}/${autoBatchStatus.total})...`)}</span>
+            <button type="button" onclick="requestStopAutoBatch()" class="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-rose-500/25 border border-zinc-700 text-[10px] text-rose-200 shrink-0">⏹️ ${tr('หยุดหลังช่วงนี้', 'Stop')}</button>
+          </div>
+        ` : ''}
+
+        ${removedFlagged > 0 ? `<div class="p-2.5 rounded-2xl bg-amber-500/15 border border-amber-400/60 text-xs text-amber-200 flex items-center justify-between gap-2"><span>🟡 ${tr(`พบ ${removedFlagged} ช็อตกรอบสีเหลืองที่ไม่มีอยู่ในบทที่แก้แล้ว — ตรวจสอบแล้วกดลบเองที่การ์ดได้เลย`, `${removedFlagged} shot(s) highlighted in yellow are missing from the edited script`)}</span></div>` : ''}
+
+        ${pagerBarHtml}
 
         ${missing > 0 ? `<button ${isBatchGen?'disabled':''} onclick="generateAllMissingShots()" class="w-full py-2.5 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-200 text-xs font-medium disabled:opacity-50">${isBatchGen ? tr('⏳ กำลังทยอยเจนเฟรม...', '⏳ Generating missing frames...') : tr(`✨ เจนภาพที่ยังว่างทั้งหมด (${missing} ช็อต) อัตโนมัติ`, `✨ Generate All Missing Frames (${missing} shots)`)}</button>` : ''}
 
@@ -2500,19 +4293,28 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
           ${sbView === 'feed' && proj.shots.length ? `
             <div class="flex items-center justify-center gap-2">
               <div class="flex-1 h-px bg-zinc-800/60"></div>
-              <button type="button" onclick="insertShotAt(0)" class="w-1/5 min-w-[78px] py-1 px-2 rounded-full bg-[#121217] hover:bg-sky-500/20 border border-zinc-800 hover:border-sky-400/60 text-[11px] text-zinc-400 hover:text-sky-200 text-center truncate transition">
+              <button type="button" onclick="insertShotAt(${pageStart})" class="w-1/5 min-w-[78px] py-1 px-2 rounded-full bg-[#121217] hover:bg-sky-500/20 border border-zinc-800 hover:border-sky-400/60 text-[11px] text-zinc-400 hover:text-sky-200 text-center truncate transition">
                 ${tr('+ แทรกช็อต', '+ Insert')}
               </button>
               <div class="flex-1 h-px bg-zinc-800/60"></div>
             </div>` : ''}
-          ${list.map((s) => {
-            const realIdx = proj.shots.findIndex(x => x.id === s.id);
+          ${list.map((s, listPos) => {
+            const realIdx = usePagination ? (pageStart + listPos) : (sbView === 'carousel' ? carouselIdx : listPos);
             const shotCode = formatShotCode(s);
             return `
-            <div id="shot-card-${s.id}" class="rounded-2xl bg-[#121217] border border-zinc-800 p-3.5 space-y-3">
+            <div id="shot-card-${s.id}" class="rounded-2xl p-3.5 space-y-3 transition ${s.scriptRemovedFlag ? 'bg-amber-950/20 border-2 border-amber-400 ring-2 ring-amber-400/35' : 'bg-[#121217] border border-zinc-800'}">
+              ${s.scriptRemovedFlag ? `
+                <div class="p-2 rounded-xl bg-amber-500/15 border border-amber-400/60 flex items-center justify-between gap-2 text-[11px] flex-wrap">
+                  <span class="text-amber-200 font-semibold">🟡 ${esc(s.scriptRemovedReason || tr('ซีนนี้ถูกตัดออกจากบทแล้ว — ตรวจสอบเพื่อลบเอง', 'Removed/missing from edited script'))}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="clearShotRemovedFlag('${s.id}')" class="px-2 py-0.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[10px]">✓ ${tr('เก็บไว้', 'Keep')}</button>
+                    <button type="button" onclick="deleteShot('${s.id}')" class="px-2 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-semibold">🗑️ ${tr('ลบช็อตนี้', 'Delete')}</button>
+                  </div>
+                </div>` : ''}
               <div class="flex items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="px-2 py-0.5 rounded-md bg-zinc-800 text-white font-mono font-semibold shrink-0">${esc(shotCode)}</span>
+                  ${s.actNumber ? `<span class="px-1.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-[10px] font-semibold shrink-0">🎭 ${tr(`องก์ ${s.actNumber}`, `Act ${s.actNumber}`)}</span>` : (s.partLabel ? `<span class="px-1.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-200 text-[10px] font-semibold shrink-0">${esc(s.partIcon || '🎬')} ${esc(s.partLabel)}</span>` : '')}
                   <span id="shot-autocam-${s.id}" class="px-2 py-0.5 rounded-full bg-[#09090c] border border-zinc-800 text-[11px] text-sky-300/90 max-w-[140px] truncate" title="${tr('ระบบวิเคราะห์มุมกล้องและระยะซูมให้อัตโนมัติจากหุ่น 3D / Prompt (ไม่ขัดแย้งกัน)', 'Auto-detected from 3D mannequin & Prompt')}">🎥 ${esc(getShotAutoCamLabel(s))}</span>
                 </div>
                 <div class="flex items-center flex-wrap justify-end gap-1 shrink-0">
@@ -2540,7 +4342,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                         <button type="button" id="pose-stage-cycle-${s.id}" onclick="cycleShotStageDisplayMode('${s.id}')" title="${tr('คลิกเพื่อสลับ 3 โหมด: ดูภาพจริง ➔ หุ่น+ภาพจริง ➔ หุ่น+ภาพต้นแบบ', 'Click to cycle: Real Frame ➔ 3D+Frame ➔ 3D+Source Scene')}" class="px-2.5 py-1 rounded-full bg-emerald-500/90 hover:bg-emerald-400 text-black text-[11px] font-semibold transition">${tr('🎬 ดูภาพจริง ↻', '🎬 Frame ↻')}</button>
                       </div>
                       ${s.generatedByModel ? `<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur text-[10px] font-mono text-zinc-300">${esc(s.generatedByModel)}</span>` : ''}`
-                  : (!s.poseDisabled && s.poseImageDataUrl) ? (() => {
+                  : hasShotPosePreview(s) ? (() => {
                       const stW = proj.aspectRatio === '9:16' ? 360 : proj.aspectRatio === '1:1' ? 480 : 640;
                       const stH = proj.aspectRatio === '9:16' ? 640 : proj.aspectRatio === '1:1' ? 480 : 360;
                       const curM = s._inlineMode || 'pose';
@@ -2588,9 +4390,10 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                       <button type="button" onclick="toggleShotPoseEnabled('${s.id}')" class="px-3 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-xs font-medium hover:bg-sky-500/30 transition">${tr('🧍 เปิดพรีวิวหุ่น 3D ในจอนี้', '🧍 Show 3D Mannequin Preview')}</button>
                     </div>`}
               </div>
+              <input id="shot-dialogue-${s.id}" value="${esc(s.dialogue)}" oninput="updateShotField('${s.id}','dialogue',this.value)" placeholder="${tr('💬 บทพูด / เสียงประกอบ (ไม่แปะลงรูป แสดงในพรีวิว/PDF)', '💬 Dialogue / SFX (shown in Preview & PDF only)')}" class="w-full bg-zinc-900/85 border border-zinc-700/80 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none" />
               ${(() => {
                 const panoLocBar = (proj.locations || []).find(l => l.id === (s.locationId || s.poseState?.locationId));
-                const showStudioBar = Boolean(!s.poseDisabled && s.poseImageDataUrl && (!s.imageDataUrl || s.showPoseInStage) && panoLocBar?.panorama360DataUrl);
+                const showStudioBar = Boolean(hasShotPosePreview(s) && (!s.imageDataUrl || s.showPoseInStage) && panoLocBar?.panorama360DataUrl);
                 const barPanoOn = Boolean(s.poseState && (s.poseState.useBgUnderlay ?? true) !== false && ((s.poseState.bgMode || 'auto') === 'loc' || (!s.imageDataUrl && (s.poseState.bgMode || 'auto') !== 'off')));
                 return `<div id="shot-studio-turnbar-${s.id}" class="${showStudioBar ? '' : 'hidden '}flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#09090d] border border-cyan-500/35 text-[10px]">
                   <div class="flex items-center gap-1.5 shrink-0">
@@ -2605,7 +4408,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                   </div>
                 </div>
                 ${(() => {
-                  const hasBgAsset = Boolean(!s.poseDisabled && s.poseImageDataUrl && (!s.imageDataUrl || s.showPoseInStage) && (panoLocBar?.imageDataUrl || panoLocBar?.panorama360DataUrl || s.imageDataUrl));
+                  const hasBgAsset = Boolean(hasShotPosePreview(s) && (!s.imageDataUrl || s.showPoseInStage) && (panoLocBar?.imageDataUrl || panoLocBar?.panorama360DataUrl || s.imageDataUrl));
                   const pctBg = Math.round((s.poseState?.bgScale ?? 1.0) * 100);
                   return `<div id="shot-bgscale-bar-${s.id}" class="${hasBgAsset ? '' : 'hidden '}flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#09090d] border border-emerald-500/30 text-[10px]">
                     <div class="flex items-center gap-1.5 shrink-0">
@@ -2623,18 +4426,8 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                 })()}`;
               })()}
 
-              <!-- 3D Scene Continuity Bar: Copy / Paste 3D Setup across any shot + Clone shot -->
+              <!-- Scene Grid Editor & AI Stage Vision Description Bar -->
               <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <button type="button" onclick="copyShot3dSetup('${s.id}')" class="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-200 transition" title="${tr('คัดลอกตำแหน่งหุ่น รถ/กล่อง และมุมกล้อง 3D ไปใช้กับช็อตอื่น (เช่น อีก 3 ช็อตข้างหน้า)', 'Copy 3D pose, objects & camera to reuse in any later shot')}">
-                  📋 ${tr('ก๊อปฉาก 3D', 'Copy 3D')}
-                </button>
-                ${_copiedPoseSetup ? `
-                  <button type="button" onclick="pasteShot3dSetup('${s.id}')" class="px-2.5 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 font-medium transition" title="${tr('วางตำแหน่งหุ่น รถ/กล่อง และมุมกล้อง 3D จากที่คัดลอกไว้ลงในช็อตนี้', 'Paste copied 3D scene setup into this shot')}">
-                    📥 ${tr(`วาง 3D (${_copiedPoseSetup.sourceCode})`, `Paste 3D (${_copiedPoseSetup.sourceCode})`)}
-                  </button>` : ''}
-                <button type="button" onclick="duplicateShotAfter('${s.id}')" class="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-emerald-300/95 transition" title="${tr('โคลนช็อตนี้ต่อท้ายทันที (เก็บตำแหน่งรถ หุ่น และมุมกล้องเดิมไว้ปรับท่าต่อ)', 'Clone this shot directly below keeping car, characters & camera')}">
-                  📑 ${tr('โคลนต่อท้าย', 'Clone Shot')}
-                </button>
                 <button type="button" onclick="toggleShotSceneEditor('${s.id}')" class="px-2.5 py-1 rounded-full ${s._editSceneGrid ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200 font-semibold' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700/90 text-cyan-300/95'} border transition" title="${tr('แก้ไขขนาดกริดผนังตึก ความกว้างซอย/ห้อง และระดับทางเท้าบนการ์ดนี้ทันที', 'Edit 3D scene walls, room width & sidewalk grid directly')}">
                   🎛️ ${tr('แก้กริดฉาก', 'Edit Scene Grid')}
                 </button>
@@ -2645,23 +4438,10 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                     ${s._isAnalyzingStageVision ? tr('⏳ AI กำลังดูภาพ...', '⏳ Inspecting...') : vFresh ? tr('👁️ บรรยายตรงภาพ ✓', '👁️ Vision Synced ✓') : vStale ? tr('🔄 ดูภาพใหม่อีกครั้ง', '🔄 Re-Inspect View') : tr('👁️ AI ดูภาพนี้บรรยาย', '👁️ Describe View')}
                   </button>`;
                 })() : ''}
-                <button type="button" onclick="toggleShotAiCmdPeek('${s.id}')" class="px-2.5 py-1 rounded-full ${s._showAiCmd ? 'bg-violet-500/25 border-violet-400 text-violet-200 font-semibold' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700/90 text-violet-300/95'} border transition" title="${tr('ตรวจดูคำสั่งมุมกล้องและท่าทางจริงที่จะส่งให้ Gemini (ค่าเดียวกันกับหน้าต่าง 3D เต็มจอ)', 'Inspect exact 3D camera & pose commands sent to Gemini')}">
-                  🤖 ${tr('เช็กคำสั่ง AI', 'AI Cmd')}
-                </button>
               </div>
               ${renderShotSceneEditor(proj, s)}
               ${renderShotVisionBriefPanel(s)}
               ${renderShotAiCmdPeek(proj, s)}
-
-              ${s.imageDataUrl && !s.isGenerating ? `
-                <div class="flex gap-2 text-xs">
-                  <button onclick="saveSingleItemToFolder('shot','${s.id}')" class="flex-1 py-2 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold hover:bg-emerald-500/30 transition">
-                    ✅ ${s.savedToFolder ? tr('เซฟลงโฟลเดอร์อีกครั้ง', 'Save to Folder Again') : tr('ยืนยันเซฟภาพนี้ลงโฟลเดอร์', 'Save Frame to Folder')}
-                  </button>
-                  <button onclick="clearDraftImage('shot','${s.id}')" class="px-3.5 py-2 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 transition">
-                    ${tr('🗑️ ลบภาพ', '🗑️ Delete')}
-                  </button>
-                </div>` : ''}
 
               ${Array.isArray(s.history) && s.history.length ? `
                 <div class="p-2.5 rounded-xl bg-[#09090c] border border-zinc-800/90 space-y-2">
@@ -2687,18 +4467,25 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
 
               ${s.error ? `<div class="p-2.5 rounded-xl bg-rose-950/60 border border-rose-800 text-xs text-rose-200">${esc(s.error)}</div>` : ''}
 
-              <div class="flex flex-wrap gap-1.5 text-xs">
+              <div id="shot-asset-chips-${s.id}" class="flex flex-wrap items-center gap-1.5 text-xs">
+                ${(() => {
+                  const showAll = Boolean(s._showAllAssetChips);
+                  return `<button type="button" id="shot-all-chips-btn-${s.id}" onclick="toggleShotAssetChipsAll('${s.id}')" title="${tr('แสดง/ซ่อนแท็กตัวละครและฉากทั้งหมด', 'Show or hide all unused character & location tags')}" class="px-2.5 py-1 rounded-full border font-semibold transition ${showAll ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-300'}">${showAll ? 'ALL ▲' : 'ALL'}</button>`;
+                })()}
                 ${proj.characters.map(c => {
                   const on = s.characterIds.includes(c.id);
-                  return `<button id="shot-char-chip-${s.id}-${c.id}" onclick="toggleShotChar('${s.id}','${c.id}')" class="px-2.5 py-1 rounded-full border ${on?'bg-sky-500/20 border-sky-400/70 text-sky-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}">@${esc(c.name)} ${c.imageDataUrl?'✓':''}</button>`;
+                  const hideCls = (!s._showAllAssetChips && !on) ? 'hidden ' : '';
+                  return `<button id="shot-char-chip-${s.id}-${c.id}" data-active="${on?'1':'0'}" onclick="toggleShotChar('${s.id}','${c.id}')" class="shot-opt-chip ${hideCls}px-2.5 py-1 rounded-full border ${on?'bg-sky-500/20 border-sky-400/70 text-sky-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}">@${esc(c.name)} ${c.imageDataUrl?'✓':''}</button>`;
                 }).join('')}
                 ${proj.locations.map(l => {
                   const on = s.locationId === l.id;
-                  return `<button onclick="toggleShotLoc('${s.id}','${l.id}')" class="px-2.5 py-1 rounded-full border ${on?'bg-amber-500/20 border-amber-400/70 text-amber-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}">📍${esc(l.name)} ${l.imageDataUrl?'✓':''}</button>`;
+                  const hideCls = (!s._showAllAssetChips && !on) ? 'hidden ' : '';
+                  return `<button data-active="${on?'1':'0'}" onclick="toggleShotLoc('${s.id}','${l.id}')" class="shot-opt-chip ${hideCls}px-2.5 py-1 rounded-full border ${on?'bg-amber-500/20 border-amber-400/70 text-amber-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}">📍${esc(l.name)} ${l.imageDataUrl?'✓':''}</button>`;
                 }).join('')}
                 ${(proj.props || []).map(pr => {
                   const on = (s.propIds || []).includes(pr.id);
-                  return `<button onclick="toggleShotProp('${s.id}','${pr.id}')" class="px-2.5 py-1 rounded-full border ${on?'bg-violet-500/20 border-violet-400/70 text-violet-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}">⌚${esc(pr.name)} ${pr.imageDataUrl?'✓':''}</button>`;
+                  const hideCls = (!s._showAllAssetChips && !on) ? 'hidden ' : '';
+                  return `<button data-active="${on?'1':'0'}" onclick="toggleShotProp('${s.id}','${pr.id}')" class="shot-opt-chip ${hideCls}px-2.5 py-1 rounded-full border ${on?'bg-violet-500/20 border-violet-400/70 text-violet-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}">⌚${esc(pr.name)} ${pr.imageDataUrl?'✓':''}</button>`;
                 }).join('')}
                 ${(() => {
                   const hasCar = Boolean(s.poseState?.props3d?.some(pr => pr.shape === 'car' || pr.shape === 'truck'));
@@ -2708,7 +4495,8 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                     return `<button type="button" onclick="toggleShotVehicleRef('${s.id}','')" class="px-2.5 py-1 rounded-full border bg-emerald-500/20 border-emerald-400/70 text-emerald-200">🚗 ${tr(`รถคันเดียวกับ ${formatShotCode(curRef)} ✓`, `Same Car: ${formatShotCode(curRef)} ✓`)}</button>`;
                   }
                   if (fallbackSrc) {
-                    return `<button type="button" onclick="toggleShotVehicleRef('${s.id}','${fallbackSrc.id}')" class="px-2.5 py-1 rounded-full border bg-[#09090c] border-zinc-700 hover:border-emerald-400/70 text-zinc-300">🚗 ${tr(`ใช้รถคันเดิม (${formatShotCode(fallbackSrc)})`, `Use Car (${formatShotCode(fallbackSrc)})`)}</button>`;
+                    const hideCls = !s._showAllAssetChips ? 'hidden ' : '';
+                    return `<button type="button" data-active="0" onclick="toggleShotVehicleRef('${s.id}','${fallbackSrc.id}')" class="shot-opt-chip ${hideCls}px-2.5 py-1 rounded-full border bg-[#09090c] border-zinc-700 hover:border-emerald-400/70 text-zinc-300">🚗 ${tr(`ใช้รถคันเดิม (${formatShotCode(fallbackSrc)})`, `Use Car (${formatShotCode(fallbackSrc)})`)}</button>`;
                   }
                   return '';
                 })()}
@@ -2730,7 +4518,6 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                   </div>
                 </div>
                 <textarea id="shot-prompt-${s.id}" rows="3" oninput="updateShotPromptLocalized('${s.id}',this.value)" placeholder="${tr('คำอธิบายภาพในช็อตนี้ (พิมพ์ภาษาไทยได้เลย เช่น กรณ์เดินหันหลังออกไป มุมเสย)...', 'Visual action prompt for this shot (auto-updates 3D mannequin)...')}" class="w-full bg-[#09090c] border border-zinc-800 rounded-xl px-3 py-2 text-zinc-100 resize-none">${esc(getDisplayShotPrompt(s))}</textarea>
-                <input id="shot-dialogue-${s.id}" value="${esc(s.dialogue)}" oninput="updateShotField('${s.id}','dialogue',this.value)" placeholder="${tr('บทพูด / เสียงประกอบ (ไม่แปะลงรูป แสดงในพรีวิว/PDF)', 'Dialogue / SFX (shown in Preview & PDF only)')}" class="w-full bg-zinc-900/70 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-300" />
               </div>
 
               <div class="flex gap-2">
@@ -2739,6 +4526,15 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                 </button>
                 <button onclick="copySingleShotPrompt('${s.id}')" class="px-3.5 py-2.5 rounded-full bg-zinc-800 text-zinc-200 text-xs">📋</button>
               </div>
+              ${s.imageDataUrl && !s.isGenerating ? `
+                <div class="flex gap-2 text-xs">
+                  <button onclick="saveSingleItemToFolder('shot','${s.id}')" class="flex-1 py-2 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold hover:bg-emerald-500/30 transition">
+                    ✅ ${s.savedToFolder ? tr('เซฟลงโฟลเดอร์อีกครั้ง', 'Save to Folder Again') : tr('ยืนยันเซฟภาพนี้ลงโฟลเดอร์', 'Save Frame to Folder')}
+                  </button>
+                  <button onclick="clearDraftImage('shot','${s.id}')" class="px-3.5 py-2 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400 transition">
+                    ${tr('🗑️ ลบภาพ', '🗑️ Delete')}
+                  </button>
+                </div>` : ''}
             </div>
             <div class="flex items-center justify-center gap-2">
               <div class="flex-1 h-px bg-zinc-800/60"></div>
@@ -2749,6 +4545,7 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             </div>`;
           }).join('')}
         </div>
+        ${pagerBarHtml}
       </div>`;
     }
 
@@ -2778,7 +4575,15 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
     function setStep(s) {
       step = s;
       if (s === 'storyboard') {
-        try { ensureAutoPosesForProject(getActiveProject()); } catch (err) { console.error('ensureAutoPoses error:', err); }
+        try {
+          const p = getActiveProject();
+          const len = (p?.shots || []).length;
+          if (len > 60) {
+            ensureAutoPosesForProject(p, false, { visibleOnlyFrom: sbFeedPage * SB_FEED_PAGE_SIZE, visibleCount: SB_FEED_PAGE_SIZE, skipDbSave: true });
+          } else {
+            ensureAutoPosesForProject(p);
+          }
+        } catch (err) { console.error('ensureAutoPoses error:', err); }
       }
       render();
       if (s === 'storyboard' && settings.apiKey.trim()) {
@@ -2790,9 +4595,10 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       const p = getActiveProject();
       p.aspectRatio = r;
       // Re-render any existing 3D pose previews to match the new aspect ratio immediately
+      const bakeNow = (p.shots || []).length <= 24;
       (p.shots || []).forEach(s => {
         if (s.poseState && !s.poseDisabled) {
-          s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, r);
+          s.poseImageDataUrl = bakeNow ? renderPoseStateToDataUrl(s.poseState, r) : '';
         }
       });
       dbPutProject(p);
@@ -2800,7 +4606,34 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
     }
     function setStyle(id) { const p = getActiveProject(); p.stylePresetId = id; dbPutProject(p); render(); }
     function updateCustomStyle(v) { const p = getActiveProject(); p.customStylePrompt = v; dbPutProject(p); }
-    function updateScriptText(v) { const p = getActiveProject(); p.scriptText = v; dbPutProject(p); }
+    function updateScriptText(v) {
+      const p = getActiveProject();
+      ensureProjectActs(p);
+      if (p.scriptMode === 'acts') {
+        const curAct = p.activeAct || 1;
+        p.acts[`act${curAct}`] = v;
+        combineActsToScriptText(p);
+        const badge = document.getElementById(`actSceneCountBadge-${curAct}`);
+        const c = countScenesInScriptText(v);
+        if (badge) badge.textContent = c ? `${c} ซีน` : (v.trim() ? 'มีบท' : 'ว่าง');
+      } else {
+        p.scriptText = v;
+      }
+      const infoEl = document.getElementById('scriptLiveRuntimeInfo');
+      if (infoEl) {
+        const totalCnt = countScenesInScriptText(p.scriptText);
+        if (p.scriptMode === 'acts') {
+          const curAct = p.activeAct || 1;
+          const actCnt = countScenesInScriptText(v);
+          infoEl.textContent = tr(`📄 องก์ ${curAct}: ${actCnt} ซีน | รวม 3 องก์: ${totalCnt} ซีน (~${formatSecMinTh(totalCnt * 6.5)})`, `📄 Act ${curAct}: ${actCnt} scenes | Total: ${totalCnt} (~${formatSecMinTh(totalCnt * 6.5)})`);
+        } else {
+          infoEl.textContent = totalCnt
+            ? tr(`📄 พบในบทตอนนี้: ${totalCnt} ซีน (~${formatSecMinTh(totalCnt * 6.5)})`, `📄 In script: ${totalCnt} scenes (~${formatSecMinTh(totalCnt * 6.5)})`)
+            : tr('📄 ยังไม่พบหัวข้อ "ซีนที่ 1, 2..." ในบท', '📄 No numbered scenes detected yet');
+        }
+      }
+      dbPutProject(p);
+    }
 
     function startVoiceThai() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3172,6 +5005,27 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
       if (s) { s.isGenerating = false; dbPutProject(p); render(); }
     }
 
+    function toggleShotAssetChipsAll(shotId) {
+      const p = getActiveProject();
+      const s = p?.shots?.find(x => x.id === shotId);
+      if (!s) return;
+      s._showAllAssetChips = !s._showAllAssetChips;
+      const wrap = document.getElementById('shot-asset-chips-' + shotId);
+      const btn = document.getElementById('shot-all-chips-btn-' + shotId);
+      if (btn) {
+        btn.textContent = s._showAllAssetChips ? 'ALL ▲' : 'ALL';
+        btn.className = `px-2.5 py-1 rounded-full border font-semibold transition ${s._showAllAssetChips ? 'bg-sky-500/20 border-sky-400 text-sky-200' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-300'}`;
+      }
+      if (wrap) {
+        wrap.querySelectorAll('.shot-opt-chip').forEach(el => {
+          const isActive = el.getAttribute('data-active') === '1';
+          el.classList.toggle('hidden', !s._showAllAssetChips && !isActive);
+        });
+      } else {
+        render();
+      }
+    }
+
     function toggleShotChar(shotId, charId) {
       const p = getActiveProject();
       const s = p.shots.find(x => x.id === shotId);
@@ -3332,8 +5186,34 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
             <div class="text-sm font-medium text-white truncate">${esc(p.title)}</div>
             <div class="text-[11px] text-zinc-400">${p.characters.length} ตัวละคร • ${p.shots.length} ช็อต • ${p.aspectRatio}</div>
           </button>
-          ${projects.length > 1 ? `<button onclick="deleteProjectById('${p.id}')" class="text-xs text-zinc-500 hover:text-rose-400 px-2">ลบ</button>` : ''}
+          ${projects.length > 1 ? `<button type="button" onclick="confirmDeleteProjectById('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-rose-600/80 border border-zinc-700 hover:border-rose-400 text-xs text-zinc-300 hover:text-white shrink-0 transition">🗑️ ${tr('ลบ', 'Del')}</button>` : ''}
         </div>`).join('');
+    }
+
+    let _pendingDeleteProjectId = '';
+    function confirmDeleteProjectById(id) {
+      if (projects.length <= 1) {
+        showToast(tr('ต้องเหลืออย่างน้อย 1 โปรเจกต์ในระบบครับ', 'At least 1 project must remain'));
+        return;
+      }
+      const p = projects.find(x => x.id === id);
+      if (!p) return;
+      _pendingDeleteProjectId = id;
+      const tEl = document.getElementById('confirmDeleteProjTitle');
+      const mEl = document.getElementById('confirmDeleteProjMeta');
+      if (tEl) tEl.textContent = p.title || tr('(ไม่มีชื่อเรื่อง)', '(Untitled)');
+      if (mEl) mEl.textContent = `${(p.characters || []).length} ${tr('ตัวละคร', 'chars')} • ${(p.locations || []).length} ${tr('ฉาก', 'locs')} • ${(p.shots || []).length} ${tr('ช็อต', 'shots')} • ${p.aspectRatio || '16:9'}`;
+      openModal('confirmDeleteProjModal');
+    }
+
+    async function executeConfirmedProjectDelete() {
+      const id = _pendingDeleteProjectId;
+      _pendingDeleteProjectId = '';
+      closeModal('confirmDeleteProjModal');
+      if (!id || projects.length <= 1) return;
+      const p = projects.find(x => x.id === id);
+      await deleteProjectById(id);
+      showToast(`🗑️ ${tr(`ลบโปรเจกต์ "${p?.title || ''}" แล้ว`, `Deleted "${p?.title || ''}"`)}`);
     }
 
     async function createNewProject() {
@@ -5764,7 +7644,7 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
         }
         if (btn360) btn360.classList.toggle('hidden', !stLoc360?.panorama360DataUrl || isPano360);
         if (turnBar) {
-          const showTurn = Boolean(!shot.poseDisabled && shot.poseImageDataUrl && (!shot.imageDataUrl || shot.showPoseInStage) && stLoc360?.panorama360DataUrl);
+          const showTurn = Boolean(hasShotPosePreview(shot) && (!shot.imageDataUrl || shot.showPoseInStage) && stLoc360?.panorama360DataUrl);
           turnBar.classList.toggle('hidden', !showTurn);
         }
         if (panoTog) {
@@ -5776,7 +7656,7 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       const bgScaleVal = document.getElementById('shot-bgscale-val-' + shot.id);
       if (bgScaleBar && shot.poseState) {
         const stLocBg = (proj?.locations || []).find(l => l.id === (shot.locationId || shot.poseState.locationId));
-        const hasBg = Boolean(!shot.poseDisabled && shot.poseImageDataUrl && (!shot.imageDataUrl || shot.showPoseInStage) && (stLocBg?.imageDataUrl || stLocBg?.panorama360DataUrl || shot.imageDataUrl));
+        const hasBg = Boolean(hasShotPosePreview(shot) && (!shot.imageDataUrl || shot.showPoseInStage) && (stLocBg?.imageDataUrl || stLocBg?.panorama360DataUrl || shot.imageDataUrl));
         bgScaleBar.classList.toggle('hidden', !hasBg);
       }
       if (bgScaleVal && shot.poseState) {
@@ -5785,11 +7665,13 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       const aiCmdBody = document.getElementById('shot-aicmd-body-' + shot.id);
       if (aiCmdBody) aiCmdBody.textContent = buildShotAiCmdSummaryText(shot);
       if (proj && Array.isArray(proj.characters)) {
+        const showAll = Boolean(shot._showAllAssetChips);
         proj.characters.forEach(c => {
           const chEl = document.getElementById(`shot-char-chip-${shot.id}-${c.id}`);
           if (!chEl) return;
           const on = (shot.characterIds || []).includes(c.id);
-          chEl.className = `px-2.5 py-1 rounded-full border ${on?'bg-sky-500/20 border-sky-400/70 text-sky-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}`;
+          chEl.setAttribute('data-active', on ? '1' : '0');
+          chEl.className = `shot-opt-chip ${(!showAll && !on) ? 'hidden ' : ''}px-2.5 py-1 rounded-full border ${on?'bg-sky-500/20 border-sky-400/70 text-sky-200':'bg-[#09090c] border-zinc-800 text-zinc-500'}`;
         });
       }
       const gridBtn = document.getElementById('stTool-' + shot.id + '-grid');
@@ -5919,8 +7801,14 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       }, { passive: false });
     }
 
+    let _lazyStageObserver = null;
+
     function mountRendered3dViews(proj) {
       if (!proj) return;
+      if (_lazyStageObserver) {
+        try { _lazyStageObserver.disconnect(); } catch {}
+        _lazyStageObserver = null;
+      }
       if (step === 'assets') {
         (proj.locations || []).forEach(l => {
           const pc = document.getElementById('loc-pano-canvas-' + l.id);
@@ -5933,10 +7821,9 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
           if (c) drawPropMeshThumbnail(c, pr);
         });
       } else if (step === 'storyboard') {
-        (proj.shots || []).forEach(s => {
-          if (s._lockedAtPoseKey === undefined) s._lockedAtPoseKey = getShotPromptPoseKey(s);
-          const c = document.getElementById('pose-stage-canvas-' + s.id);
-          if (!c || !s.poseState) return;
+        const mountOneShotStage = (s, c) => {
+          if (!c || !s.poseState || c.dataset.mounted === '1') return;
+          c.dataset.mounted = '1';
           s.poseState.shotId = s.id;
           if (s.locationId && !s.poseState.locationId) s.poseState.locationId = s.locationId;
           const ctx = getInlineStageEditorCtx(s);
@@ -5967,6 +7854,35 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
               await dbPutProject(proj);
             }
           );
+        };
+
+        const allShots = proj.shots || [];
+        const visibleShots = sbView === 'carousel'
+          ? (allShots[carouselIdx] ? [allShots[carouselIdx]] : [])
+          : (allShots.length > 30 ? allShots.slice(sbFeedPage * SB_FEED_PAGE_SIZE, (sbFeedPage + 1) * SB_FEED_PAGE_SIZE) : allShots);
+        const useLazy = visibleShots.length > 16 && typeof IntersectionObserver !== 'undefined';
+        const shotByCanvasId = new Map();
+        if (useLazy) {
+          _lazyStageObserver = new IntersectionObserver((entries) => {
+            entries.forEach(ent => {
+              if (!ent.isIntersecting) return;
+              const sObj = shotByCanvasId.get(ent.target.id);
+              if (sObj) mountOneShotStage(sObj, ent.target);
+              _lazyStageObserver?.unobserve(ent.target);
+            });
+          }, { rootMargin: '500px 0px' });
+        }
+
+        visibleShots.forEach((s, idx) => {
+          if (s._lockedAtPoseKey === undefined) s._lockedAtPoseKey = getShotPromptPoseKey(s);
+          const c = document.getElementById('pose-stage-canvas-' + s.id);
+          if (!c || !s.poseState) return;
+          if (!useLazy || idx < 12) {
+            mountOneShotStage(s, c);
+          } else {
+            shotByCanvasId.set(c.id, s);
+            _lazyStageObserver.observe(c);
+          }
         });
       }
     }
@@ -6843,18 +8759,24 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       };
     }
 
-    function ensureAutoPosesForProject(proj, forceAll = false) {
+    function ensureAutoPosesForProject(proj, forceAll = false, options = {}) {
       if (!proj || !Array.isArray(proj.shots)) return false;
       preloadPoseCharFaces(proj);
+      const pendingNewCount = proj.shots.filter(s => !s.poseDisabled && !s.poseState).length;
+      const skipPngBake = Boolean(options.skipPngBake || (!forceAll && (pendingNewCount > 24 || proj.shots.length > 24)));
+      const hasSlice = typeof options.visibleOnlyFrom === 'number' && typeof options.visibleCount === 'number';
+      const targetShots = hasSlice
+        ? proj.shots.slice(options.visibleOnlyFrom, options.visibleOnlyFrom + options.visibleCount)
+        : proj.shots;
       let changed = false;
-      proj.shots.forEach(s => {
+      targetShots.forEach(s => {
         if (s.poseState && Array.isArray(s.poseState.actors) && reconcilePoseActorsWithTags(proj, s, s.poseState.actors)) {
           changed = true;
         }
         if (s.poseState && !s.poseManualLock && s.poseSource !== 'upload' && s.poseState.rigVer !== 15 && !s.poseDisabled) {
           if (autoSyncLocationFromShotText(proj, s)) changed = true;
           s.poseState = inferPoseStateFromPrompt(proj, s);
-          s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
+          if (!skipPngBake) s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
           s.poseSource = 'auto';
           changed = true;
         } else if (s.poseState && s.poseSource !== 'upload' && (s.poseState.locationId !== (s.locationId || '') || !s.poseState.shotId || s.poseState.rigVer !== 15)) {
@@ -6867,25 +8789,25 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
             s.poseState.bgMode = 'loc';
             s.poseState.useBgUnderlay = true;
           }
-          if (!s.poseDisabled) {
+          if (!s.poseDisabled && (!skipPngBake || s.poseImageDataUrl)) {
             s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
             changed = true;
           }
         } else if (s.poseState && !s.poseDisabled && !s.imageDataUrl && !s.poseState._userHidBg && shotHas360Loc(proj, s) && (s.poseState.bgMode === 'off' || s.poseState.useBgUnderlay === false)) {
           s.poseState.bgMode = 'loc';
           s.poseState.useBgUnderlay = true;
-          s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
+          if (!skipPngBake || s.poseImageDataUrl) s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
           changed = true;
         }
         if (s.poseDisabled) return;
-        if (forceAll || !s.poseImageDataUrl || !s.poseState) {
+        if (forceAll || !s.poseState || (!skipPngBake && !s.poseImageDataUrl)) {
           s.poseState = inferPoseStateFromPrompt(proj, s);
-          s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
+          if (!skipPngBake) s.poseImageDataUrl = renderPoseStateToDataUrl(s.poseState, proj.aspectRatio);
           if (!s.poseSource || forceAll) s.poseSource = 'auto';
           changed = true;
         }
       });
-      if (changed) dbPutProject(proj);
+      if (changed && !options.skipDbSave) dbPutProject(proj).catch(() => {});
       return changed;
     }
 
@@ -9639,7 +11561,7 @@ Return ONLY valid JSON:
       r.readAsText(f);
     }
 
-    let animIdx = 0, animTimer = null;
+    let animIdx = 0, animTimer = null, animIsPlaying = false;
     function openAnimatic() {
       const p = getActiveProject();
       if (!p.shots.length) { showToast('ยังไม่มีช็อตในสตอรี่บอร์ด'); return; }
@@ -9651,26 +11573,54 @@ Return ONLY valid JSON:
       document.getElementById('animaticStage').innerHTML = s.imageDataUrl ? `<img src="${s.imageDataUrl}" class="w-full h-full object-cover" />` : `<div class="text-xs text-zinc-500">ช็อต ${esc(formatShotCode(s))} ยังไม่มีภาพ</div>`;
       const metaEl = document.getElementById('animaticMeta');
       if (metaEl) metaEl.textContent = '';
+      const durBadge = document.getElementById('animaticDurationBadge');
+      if (durBadge) {
+        const curSec = parseShotDurationSec(s.duration);
+        const totalSec = p.shots.reduce((acc, sh) => acc + parseShotDurationSec(sh.duration), 0);
+        durBadge.textContent = `• ${animIdx + 1}/${p.shots.length} (${curSec}s / รวม ${formatSecMinTh(totalSec)})`;
+      }
       const dlgOnly = (s.dialogue || '').trim();
       const cleanSubFallback = (s.prompt || '').replace(/\[(?:กล้อง\/ท่า 3D|3D Pose & Cam):[^\]]*\]\s*/gi, '').trim();
       document.getElementById('animaticSub').textContent = dlgOnly || cleanSubFallback || '(ไม่มีคำบรรยาย)';
       document.getElementById('animaticBar').style.width = (((animIdx + 1) / p.shots.length) * 100) + '%';
     }
+    function scheduleAnimaticNext() {
+      clearTimeout(animTimer);
+      if (!animIsPlaying) return;
+      const p = getActiveProject();
+      const s = p.shots[animIdx] || p.shots[0];
+      const ms = parseShotDurationSec(s?.duration) * 1000;
+      animTimer = setTimeout(() => {
+        if (!animIsPlaying) return;
+        const len = getActiveProject().shots.length;
+        animIdx = (animIdx + 1) % len;
+        renderAnimatic();
+        scheduleAnimaticNext();
+      }, ms);
+    }
     function playAnimatic() {
-      clearInterval(animTimer);
+      clearTimeout(animTimer);
+      animIsPlaying = true;
       document.getElementById('animaticPlayBtn').textContent = '⏸ หยุดชั่วคราว';
-      animTimer = setInterval(() => { stepAnimatic(1); }, 3000);
+      scheduleAnimaticNext();
     }
     function toggleAnimatic() {
-      if (animTimer) { clearInterval(animTimer); animTimer = null; document.getElementById('animaticPlayBtn').textContent = '▶ เล่นต่อ'; }
-      else playAnimatic();
+      if (animIsPlaying) {
+        animIsPlaying = false;
+        clearTimeout(animTimer);
+        animTimer = null;
+        document.getElementById('animaticPlayBtn').textContent = '▶ เล่นต่อ';
+      } else {
+        playAnimatic();
+      }
     }
     function stepAnimatic(d) {
       const len = getActiveProject().shots.length;
       animIdx = (animIdx + d + len) % len;
       renderAnimatic();
+      if (animIsPlaying) scheduleAnimaticNext();
     }
-    function closeAnimatic() { clearInterval(animTimer); animTimer = null; closeModal('animaticModal'); }
+    function closeAnimatic() { animIsPlaying = false; clearTimeout(animTimer); animTimer = null; closeModal('animaticModal'); }
 
     let toastTimer = null;
     function showToast(msg) {
@@ -9682,8 +11632,18 @@ Return ONLY valid JSON:
 
     // ==================== BOOT ====================
     (async () => {
-      await openDB();
-      projects = await dbGetAllProjects();
+      const mainEl = document.getElementById('mainContent');
+      if (mainEl) {
+        mainEl.innerHTML = '<div class="py-12 text-center text-xs text-zinc-400">⏳ กำลังโหลดโปรเจกต์...</div>';
+      }
+      applyStaticLanguage();
+      try {
+        await openDB();
+        projects = await dbGetAllProjects();
+      } catch (dbErr) {
+        console.error('BOOT DB error:', dbErr);
+        projects = [];
+      }
       // Clear any stale transient spinner flags that may have been persisted across reloads
       projects.forEach(p => {
         (p.characters || []).forEach(c => { c.isGenerating = false; });
@@ -9693,13 +11653,23 @@ Return ONLY valid JSON:
       });
       if (!projects.length) {
         const starter = createStarterProject();
-        await dbPutProject(starter);
+        try { await dbPutProject(starter); } catch (saveErr) { console.error('BOOT starter save error:', saveErr); }
         projects = [starter];
       }
       activeProjectId = projects[0].id;
-      applyStaticLanguage();
-      try { ensureAutoPosesForProject(getActiveProject()); } catch (err) { console.error('boot ensureAutoPoses error:', err); }
-      render();
+      try {
+        const bootProj = getActiveProject();
+        ensureAutoPosesForProject(bootProj, false, (bootProj?.shots || []).length > 60 ? { visibleOnlyFrom: 0, visibleCount: 24, skipDbSave: true } : {});
+      } catch (err) { console.error('boot ensureAutoPoses error:', err); }
+      try {
+        render();
+      } catch (renderErr) {
+        console.error('BOOT render error:', renderErr);
+        if (mainEl) {
+          mainEl.innerHTML = `<div class="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/50 text-xs text-rose-200">Render error: ${esc(renderErr?.message || String(renderErr))}</div>`;
+        }
+        showToast('เกิดข้อผิดพลาดในการแสดงผล: ' + (renderErr?.message || renderErr));
+      }
       // Auto-fetch active models and auto-sync shot prompts to current UI language on launch
       if (settings.apiKey) {
         syncModelsFromGoogle(settings.apiKey);
