@@ -677,7 +677,7 @@
       return {
         ...proj,
         characters: (proj.characters || []).map(c => ({ ...c, isGenerating: false })),
-        locations: (proj.locations || []).map(l => ({ ...l, isGenerating: false })),
+        locations: (proj.locations || []).map(l => ({ ...l, isGenerating: false, isGenerating360: false, isGeneratingSuite: false, isAnalyzingScene: false })),
         props: (proj.props || []).map(pr => ({ ...pr, isGenerating: false })),
         shots: (proj.shots || []).map(s => ({ ...s, propIds: Array.isArray(s.propIds) ? s.propIds : [], isGenerating: false, isTranslating: false, isInferringPose: false, _isAnalyzingStageVision: false, showPoseInStage: false })),
         updatedAt: Date.now()
@@ -2961,6 +2961,8 @@ ${compactOutline}`;
       const editDir = (item.customEditDirective || '').trim();
       const hasExistingRef = kind === 'location' && mode === '360'
         ? Boolean(item.panorama360DataUrl || item.imageDataUrl)
+        : (kind === 'location' && mode === 'suite')
+        ? Boolean(item.multiSuiteDataUrl || item.imageDataUrl)
         : Boolean(item.imageDataUrl);
       const editHeader = editDir
         ? (hasExistingRef
@@ -3025,6 +3027,30 @@ ARCHITECTURAL STRAIGHT-LINE & CLEAN-EDGE LOCK (HIGHEST PRIORITY):
 ${item.imageDataUrl ? 'STRICTLY preserve the exact building architecture, shop signs, shutters, wet street reflections, colors, and lighting atmosphere from the attached hero image across ALL directions!\n' : ''}Location Description: ${item.description || ''}.
 Art Style: ${style}.`;
           return applyCustom(auto360, item.custom360Prompt);
+        }
+
+        if (mode === 'suite') {
+          const scSuite = item.scene3d || inferDefaultLocationScene3d(item);
+          const suiteOpen = isOpenNatureScene(scSuite) && !editDir;
+          const suiteOpenLock = suiteOpen
+            ? '\n- Keep the environment purely open and natural matching Location Description — STRICTLY DO NOT invent houses, buildings, huts, or urban streets!'
+            : '';
+          const autoSuite = `Generate ONE clean 16:9 MULTI-ANGLE LOCATION CONTACT SHEET (a sharp 3 columns × 2 rows = 6-panel reference grid in one image) showing 6 different camera angles of this EXACT same location "${item.name}".
+MULTI-ANGLE LOCATION GRID LAYOUT (3 COLUMNS × 2 ROWS = 6 PANELS):
+- Panel 1 (Top-Left): Wide Establishing Shot showing the main overall layout of the location.
+- Panel 2 (Top-Center): Opposite / Reverse-Angle Shot (180° looking back from the far side of the exact same space).
+- Panel 3 (Top-Right): Lateral / Side Perspective Shot along the left/right side or wall.
+- Panel 4 (Bottom-Left): Three-Quarter Corner Diagonal Shot emphasizing depth and spatial continuity.
+- Panel 5 (Bottom-Center): Medium Focal Interior / Environment Detail Shot highlighting key textures, props, and structures.
+- Panel 6 (Bottom-Right): High-Angle Three-Quarter Overview revealing how all zones of the location connect together.
+
+CONTINUITY & CLEAN-GRID RULES (HIGHEST PRIORITY):
+- Maintain 100% IDENTICAL lighting, time of day, color palette, architecture/terrain, materials, and objects across all 6 panels as if photographed in the same real place within the same minute.
+- Separate the 6 equal rectangular panels with thin clean divider lines.
+- STRICTLY NO text labels, NO panel numbers, NO captions, NO watermarks, and NO people!${suiteOpenLock}${extraNegLine}
+${item.imageDataUrl ? 'STRICTLY preserve the exact architecture/terrain, colors, props, and lighting atmosphere from the attached hero reference image across ALL 6 panels!\n' : ''}Location Description: ${item.description || ''}.
+Art Style: ${style}.`;
+          return applyCustom(autoSuite, item.customSuitePrompt);
         }
 
         const sc = item.scene3d || inferDefaultLocationScene3d(item);
@@ -3108,6 +3134,102 @@ Art Style: ${style}.${extraNegLine}`;
       }
     }
 
+    async function generateLocationSuite(locId) {
+      if (!requireKey()) return;
+      const proj = getActiveProject();
+      const loc = proj.locations.find(l => l.id === locId);
+      if (!loc) return;
+      loc.isGeneratingSuite = true; render();
+      try {
+        const parts = [];
+        const srcRef = ((loc.customEditDirective || '').trim() && loc.multiSuiteDataUrl)
+          ? loc.multiSuiteDataUrl
+          : (loc.imageDataUrl || loc.multiSuiteDataUrl);
+        if (srcRef) {
+          const c = await compressDataUrl(srcRef, 1024, 0.85);
+          parts.push({ inline_data: { mime_type: c.mimeType, data: c.base64 } });
+        }
+        parts.push({ text: buildAssetActualPrompt(proj, 'location', loc, 'suite') });
+        const modelToUse = loc.modelOverride || activeImageModel();
+        const data = await callGeminiGenerateContent(modelToUse, {
+          contents: [{ parts }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '16:9', imageSize: settings.imageSize || '1K' } }
+        }, { isImage: true });
+        loc.multiSuiteDataUrl = await extractImageFromResponse(data);
+        loc.suiteGeneratedByModel = modelToUse;
+        loc.suiteSavedToFolder = false;
+        loc._previewMode = 'suite';
+        loc._preview360 = false;
+        await dbPutProject(proj);
+        showToast(`🎞️ สร้างภาพชุด 6 มุม "${loc.name}" สำเร็จ (${modelToUse})`);
+      } catch (err) {
+        showToast('สร้างภาพชุดไม่สำเร็จ: ' + err.message);
+      } finally {
+        loc.isGeneratingSuite = false; render();
+      }
+    }
+
+    function getLocationPreviewMode(l) {
+      if (!l) return 'hero';
+      if ((l._previewMode === '360' || (l._previewMode === undefined && l._preview360)) && l.panorama360DataUrl) return '360';
+      if (l._previewMode === 'suite' && l.multiSuiteDataUrl) return 'suite';
+      return 'hero';
+    }
+
+    function setLocationPreviewMode(locId, mode) {
+      const p = getActiveProject();
+      const l = (p?.locations || []).find(x => x.id === locId);
+      if (!l) return;
+      l._previewMode = mode;
+      l._preview360 = mode === '360';
+      render();
+    }
+
+    function removeLocationSuite(locId) {
+      const p = getActiveProject();
+      const l = (p?.locations || []).find(x => x.id === locId);
+      if (!l) return;
+      delete l.multiSuiteDataUrl;
+      l.suiteSavedToFolder = false;
+      if (l._previewMode === 'suite') l._previewMode = 'hero';
+      dbPutProject(p); render();
+      showToast('🗑️ ลบภาพชุด (4–6 มุม) แล้ว');
+    }
+
+    function uploadLocationSuitePhoto(locId, ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const comp = await compressDataUrl(reader.result, 1280, 0.88);
+        const p = getActiveProject();
+        const l = (p?.locations || []).find(x => x.id === locId);
+        if (l) {
+          l.multiSuiteDataUrl = comp.dataUrl;
+          l.suiteSavedToFolder = false;
+          l._previewMode = 'suite';
+          l._preview360 = false;
+          await dbPutProject(p);
+          render();
+          showToast('🎞️ อัปโหลดภาพชุดฉากแล้ว');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function saveLocationSuiteToFolder(locId) {
+      const p = getActiveProject();
+      const l = (p?.locations || []).find(x => x.id === locId);
+      if (!l || !l.multiSuiteDataUrl) return;
+      const safeTitle = (p.title || 'storyboard').replace(/[^\w\u0E00-\u0E7F-]+/g, '_').slice(0, 24);
+      const fname = `${safeTitle}_LocSuite_${(l.name || 'Asset').replace(/[^\w\u0E00-\u0E7F-]+/g, '_')}.jpg`;
+      const mode = await writeImageToFolderOrDownload(fname, l.multiSuiteDataUrl);
+      l.suiteSavedToFolder = true;
+      await dbPutProject(p);
+      render();
+      showToast(mode === 'folder' ? `✅ บันทึกภาพชุด ${fname} ลงโฟลเดอร์แล้ว` : `✅ ดาวน์โหลดภาพชุด ${fname} ลงเครื่องแล้ว`);
+    }
+
     async function generateLocation360Panorama(locId) {
       if (!requireKey()) return;
       const proj = getActiveProject();
@@ -3130,6 +3252,7 @@ Art Style: ${style}.${extraNegLine}`;
           generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '16:9', imageSize: settings.imageSize || '1K' } }
         }, { isImage: true });
         loc.panorama360DataUrl = await extractImageFromResponse(data);
+        loc._previewMode = '360';
         loc._preview360 = true;
         loc._panoProj = 'cylindrical';
         loc._panoYaw = 0;
@@ -3150,7 +3273,9 @@ Art Style: ${style}.${extraNegLine}`;
       const p = getActiveProject();
       const l = (p?.locations || []).find(x => x.id === locId);
       if (!l || !l.panorama360DataUrl) return;
-      l._preview360 = !l._preview360;
+      const next360 = getLocationPreviewMode(l) !== '360';
+      l._preview360 = next360;
+      l._previewMode = next360 ? '360' : 'hero';
       render();
     }
 
@@ -3352,15 +3477,18 @@ Art Style: ${style}.${extraNegLine}`;
         } else {
           let locImgRef = '';
           const gpFb = psObj ? computeGridLockedPanoParams(psObj) : { yaw: 0, pitch: 0, zoom: 1.0 };
-          const fallbackUrl = loc.imageDataUrl || (panoSampler && panoSampler.ready ? renderPanoramaPerspectiveDataUrl(panoSampler, gpFb.yaw, gpFb.pitch, gpFb.zoom, 1024, 576, loc._panoProj || 'cylindrical') : '');
+          const panoFallbackUrl = (panoSampler && panoSampler.ready) ? renderPanoramaPerspectiveDataUrl(panoSampler, gpFb.yaw, gpFb.pitch, gpFb.zoom, 1024, 576, loc._panoProj || 'cylindrical') : '';
+          const usingSuiteFallback = Boolean(!loc.imageDataUrl && !panoFallbackUrl && loc.multiSuiteDataUrl);
+          const fallbackUrl = loc.imageDataUrl || panoFallbackUrl || loc.multiSuiteDataUrl || '';
           if (fallbackUrl) {
             locImgRef = `IMAGE ${nextImgNum} — `;
-            imageQueueSpec.push({ imgRef: `IMAGE ${nextImgNum}`, label: `IMAGE ${nextImgNum}: 📍 ${loc.name} (Location)`, dataUrl: fallbackUrl, maxDim: 1024, quality: 0.85 });
+            imageQueueSpec.push({ imgRef: `IMAGE ${nextImgNum}`, label: usingSuiteFallback ? `IMAGE ${nextImgNum}: 🎞️ ${loc.name} (Multi-Angle Suite)` : `IMAGE ${nextImgNum}: 📍 ${loc.name} (Location)`, dataUrl: fallbackUrl, maxDim: 1024, quality: 0.85 });
             nextImgNum++;
           }
+          const suiteGuard = usingSuiteFallback ? ' Extract ONLY environment details, materials & lighting from this multi-angle contact sheet into Image 1’s SINGLE camera angle — STRICTLY DO NOT output split panels or grid borders!' : '';
           refs.push(isOpenEnv
-            ? `${locImgRef}Natural Environment Lighting, Terrain & Atmosphere "${loc.name}" (preserve ONLY the natural ground/water, vegetation, sky, and atmosphere; re-angle/crop strictly matching Image 1 — keep open & natural, STRICTLY DO NOT add unrequested houses or buildings!${vehicleLocHint})`
-            : `${locImgRef}Background Lighting, Materials & Atmosphere ONLY "${loc.name}" (match colors & materials ONLY — STRICTLY obey Image 1's 3D floor grid perspective & zoomed framing instead of copying uncropped wide framing!${vehicleLocHint})`);
+            ? `${locImgRef}Natural Environment Lighting, Terrain & Atmosphere "${loc.name}" (preserve ONLY the natural ground/water, vegetation, sky, and atmosphere; re-angle/crop strictly matching Image 1 — keep open & natural, STRICTLY DO NOT add unrequested houses or buildings!${suiteGuard}${vehicleLocHint})`
+            : `${locImgRef}Background Lighting, Materials & Atmosphere ONLY "${loc.name}" (match colors & materials ONLY — STRICTLY obey Image 1's 3D floor grid perspective & zoomed framing instead of copying uncropped wide framing!${suiteGuard}${vehicleLocHint})`);
         }
       }
       for (const pr of shotProps) {
@@ -3845,9 +3973,6 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                 <button type="button" onclick="setScriptMode('acts')" class="px-2.5 py-1 rounded-lg font-medium transition ${isActsMode ? 'bg-indigo-500/30 border border-indigo-400/60 text-indigo-100 font-semibold' : 'text-zinc-300 hover:text-white'}">🎭 ${tr('โหมดแบ่ง 3 องก์ (1/2/3)', '3-Act Mode')}</button>
               </div>
               <div class="flex items-center gap-1.5">
-                <button type="button" ${(isOrganizingActs || isDraftingScript || isAnalyzing || isSyncingScriptDiff) ? 'disabled' : ''} onclick="organizeScriptIntoThreeActsWithAI()" class="px-2 py-1 rounded-full bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/50 text-indigo-200 text-[10px] font-semibold disabled:opacity-50 transition">
-                  ${isOrganizingActs ? tr('⏳ กำลังจัด 3 องก์...', '⏳ Organizing...') : tr('✨ จัดลง 3 องก์', '✨ 3-Act Split')}
-                </button>
                 <span class="text-sky-300 font-mono text-[10px]">${tr(targetInfo.labelTh, targetInfo.labelEn)}</span>
               </div>
             </div>
@@ -3865,29 +3990,37 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
               </div>
             ` : ''}
 
-            <!-- Row 1: Movie Runtime Target (เลือกระยะเวลาเอง + 1..15 นาที + Custom Minutes Input) -->
-            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-              <button type="button" onclick="pickCustomDurationMode()" class="px-2.5 py-1 rounded-lg border transition ${isDurationMode ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">⏱️ ${tr('เลือกระยะเวลาเอง', 'Custom Time')}</button>
-              ${[1, 2, 3, 5, 10, 15].map(m => `
-                <button type="button" onclick="updateTargetDurationMin(${m})" class="px-2.5 py-1 rounded-lg border transition ${durMinVal === m ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">${m} ${tr('นาที', 'min')}</button>
-              `).join('')}
-              <div class="flex items-center gap-1 ml-auto">
-                <input id="customDurationMinInput" type="number" min="0.5" max="60" step="0.5" value="${durMinVal}" onchange="updateTargetDurationMin(this.value)" placeholder="${tr('นาที...', 'min...')}" class="w-16 bg-[#09090c] border ${isDurationMode ? 'border-sky-400/70' : 'border-zinc-700'} focus:border-sky-400 rounded-lg px-2 py-1 text-[11px] text-white text-center focus:outline-none" />
-                <span class="text-[10px] text-zinc-500">${tr('นาที', 'm')}</span>
+            <!-- Row 1: Movie Runtime Target (Symmetrical Card Grid for Mobile & Desktop) -->
+            <div class="p-2 rounded-xl bg-[#09090c]/60 border ${isDurationMode ? 'border-sky-500/45' : 'border-zinc-800/80'} space-y-1.5 text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="pickCustomDurationMode()" class="px-2.5 py-1 rounded-lg border transition ${isDurationMode ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">⏱️ ${tr('เลือกระยะเวลาเอง', 'Custom Time')}</button>
+                <div class="flex items-center gap-1.5">
+                  <input id="customDurationMinInput" type="number" min="0.5" max="60" step="0.5" value="${durMinVal}" onchange="updateTargetDurationMin(this.value)" placeholder="${tr('นาที...', 'min...')}" class="w-20 bg-[#09090c] border ${isDurationMode ? 'border-sky-400/70' : 'border-zinc-700'} focus:border-sky-400 rounded-lg px-2 py-1 text-[11px] text-white text-center focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 shrink-0">${tr('นาที', 'min')}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                ${[1, 2, 3, 5, 10, 15].map(m => `
+                  <button type="button" onclick="updateTargetDurationMin(${m})" class="w-full py-1.5 px-1.5 rounded-lg border text-center transition ${durMinVal === m ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">${m} ${tr('นาที', 'min')}</button>
+                `).join('')}
               </div>
             </div>
 
-            <!-- Row 2: Scene Count Target (เลือกซีนเอง + 8-12 / 12-16 / 18-24 + Custom Exact Scenes Input) -->
-            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-              <button type="button" onclick="pickCustomScenesMode()" class="px-2.5 py-1 rounded-lg border transition ${isScenesMode ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">🎬 ${tr('เลือกซีนเอง', 'By Scenes')}</button>
-              ${[['8-12', tr('8–12 ซีน (กระชับ)', '8–12 Scenes')], ['12-16', tr('12–16 ซีน (แนะนำ)', '12–16 Scenes ★')], ['18-24', tr('18–24 ซีน (ละเอียด)', '18–24 Scenes')]].map(([rv, rlbl]) => {
-                const curR = proj.targetSceneRange || '12-16';
-                const isSel = isScenesMode && !exactScenesVal && curR === rv;
-                return `<button type="button" onclick="updateSceneTargetRange('${rv}')" class="px-2.5 py-1 rounded-lg border font-medium transition ${isSel ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">${rlbl}</button>`;
-              }).join('')}
-              <div class="flex items-center gap-1 ml-auto">
-                <input id="customExactScenesInput" type="number" min="3" max="300" step="1" value="${exactScenesVal}" onchange="updateTargetExactScenes(this.value)" placeholder="${tr('ซีน...', '100...')}" class="w-16 bg-[#09090c] border ${exactScenesVal ? 'border-emerald-400/80' : 'border-zinc-700'} focus:border-emerald-400 rounded-lg px-2 py-1 text-[11px] text-white text-center focus:outline-none" />
-                <span class="text-[10px] text-zinc-500">${tr('ซีน', 'sc')}</span>
+            <!-- Row 2: Scene Count Target (Symmetrical Card Grid for Mobile & Desktop) -->
+            <div class="p-2 rounded-xl bg-[#09090c]/60 border ${isScenesMode ? 'border-emerald-500/45' : 'border-zinc-800/80'} space-y-1.5 text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="pickCustomScenesMode()" class="px-2.5 py-1 rounded-lg border transition ${isScenesMode ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}">🎬 ${tr('เลือกซีนเอง', 'By Scenes')}</button>
+                <div class="flex items-center gap-1.5">
+                  <input id="customExactScenesInput" type="number" min="3" max="300" step="1" value="${exactScenesVal}" onchange="updateTargetExactScenes(this.value)" placeholder="${tr('ระบุซีน', '100...')}" class="w-20 bg-[#09090c] border ${exactScenesVal ? 'border-emerald-400/80' : 'border-zinc-700'} focus:border-emerald-400 rounded-lg px-2 py-1 text-[11px] text-white text-center focus:outline-none" />
+                  <span class="text-[10px] text-zinc-400 shrink-0">${tr('ซีน', 'sc')}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[['8-12', tr('8–12 ซีน', '8–12'), tr('กระชับ', 'Short')], ['12-16', tr('12–16 ซีน', '12–16'), tr('แนะนำ ★', 'Rec ★')], ['18-24', tr('18–24 ซีน', '18–24'), tr('ละเอียด', 'Detail')]].map(([rv, rMain, rSub]) => {
+                  const curR = proj.targetSceneRange || '12-16';
+                  const isSel = isScenesMode && !exactScenesVal && curR === rv;
+                  return `<button type="button" onclick="updateSceneTargetRange('${rv}')" class="w-full py-1.5 px-1 rounded-lg border text-center leading-tight transition ${isSel ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold' : 'bg-[#09090c] border-zinc-800 text-zinc-400 hover:text-zinc-200'}"><div>${rMain}</div><div class="text-[9px] opacity-75">${rSub}</div></button>`;
+                }).join('')}
               </div>
             </div>
 
@@ -4046,31 +4179,44 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
           <div class="space-y-4">
             ${proj.locations.map(l => {
               const sc3 = l.scene3d || inferDefaultLocationScene3d(l);
+              const locView = getLocationPreviewMode(l);
+              const isLocBusy = Boolean(l.isGenerating || l.isGenerating360 || l.isGeneratingSuite);
               return `
               <div class="rounded-2xl bg-[#121217] border border-zinc-800 overflow-hidden">
                 <div class="relative aspect-video bg-[#0b0b0f] flex items-center justify-center overflow-hidden">
-                  ${(l.isGenerating || l.isGenerating360) ? `<div class="w-full h-full ai-shimmer flex items-center justify-center text-xs text-amber-300">${l.isGenerating360 ? tr('🌐 กำลังสร้างภาพฉากพาโนรามา 360°...', '🌐 Generating 360° panorama...') : tr('⏳ กำลังสร้างภาพฉาก...', '⏳ Generating location...')}</div>`
-                    : (l._preview360 && l.panorama360DataUrl) ? `
+                  ${isLocBusy ? `<div class="w-full h-full ai-shimmer flex items-center justify-center text-xs text-amber-300">${l.isGenerating360 ? tr('🌐 กำลังสร้างภาพฉากพาโนรามา 360°...', '🌐 Generating 360° panorama...') : l.isGeneratingSuite ? tr('🎞️ กำลังสร้างภาพชุดฉาก 6 มุม...', '🎞️ Generating 6-angle location set...') : tr('⏳ กำลังสร้างภาพฉาก...', '⏳ Generating location...')}</div>`
+                    : locView === '360' ? `
                       <canvas id="loc-pano-canvas-${l.id}" width="640" height="360" class="w-full h-full block touch-none select-none cursor-grab active:cursor-grabbing"></canvas>
                       <span id="loc-pano-hud-${l.id}" class="absolute top-2 left-2 z-10 px-2.5 py-0.5 rounded-full bg-black/75 border border-cyan-400/50 text-[10px] text-cyan-200 backdrop-blur pointer-events-none">🌐 ${tr('ลากเพื่อหมุนดู 360°', 'Drag to spin 360°')} • ${Math.round((((l._panoYaw || 0) * 180 / Math.PI) % 360 + 360) % 360)}°</span>
                       <div class="absolute bottom-2 right-2 z-10 flex items-center gap-1.5">
                         <button type="button" id="loc-pano-proj-${l.id}" onclick="toggleLocation360Proj('${l.id}')" class="px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/90 border border-cyan-400/50 text-[10px] text-cyan-200 backdrop-blur transition" title="${tr('สลับโหมดฉายภาพ 360°: ผนังตรง Studio (ไม่โค้ง) / ทรงกลม Sphere', 'Toggle 360° projection: Cylindrical straight walls / Sphere')}">${l._panoProj === 'sphere' ? tr('🌐 ทรงกลม Sphere', '🌐 Sphere') : tr('📐 ผนังตรง Studio', '📐 Cylindrical')}</button>
                         <button type="button" onclick="resetLocation360View('${l.id}')" class="px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/90 border border-zinc-600 text-[10px] text-zinc-200 backdrop-blur transition" title="${tr('รีเซ็ตมุมมอง 360° กลับด้านหน้า (0°)', 'Reset 360° view to center (0°)')}">↺ 0°</button>
                       </div>`
+                    : locView === 'suite' ? `
+                      <img src="${l.multiSuiteDataUrl}" class="w-full h-full object-contain bg-zinc-950" />
+                      <span class="absolute top-2 left-2 z-10 px-2.5 py-0.5 rounded-full bg-black/80 border border-violet-400/60 text-[10px] text-violet-200 font-semibold backdrop-blur">🎞️ ${tr('ภาพชุดฉาก 6 มุม', '6-Angle Set')}</span>
+                      <div class="absolute bottom-2 right-2 z-10 flex items-center gap-1.5">
+                        <button type="button" onclick="saveLocationSuiteToFolder('${l.id}')" class="px-2.5 py-1 rounded-full bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/60 text-[10px] text-emerald-200 font-semibold backdrop-blur transition">💾 ${l.suiteSavedToFolder ? tr('เซฟชุดภาพอีกครั้ง', 'Save Set Again') : tr('เซฟภาพชุด', 'Save Set')}</button>
+                      </div>`
                     : l.imageDataUrl ? `<img src="${l.imageDataUrl}" class="w-full h-full object-cover" />`
                     : `<div class="text-center px-6 text-xs text-zinc-500">${tr('📍 ยังไม่มีภาพฉาก กดสร้างหรืออัปโหลดรูป', '📍 No location image yet. Generate or upload one.')}</div>`}
-                  ${!l.isGenerating && !l.isGenerating360 && !(l._preview360 && l.panorama360DataUrl) && !l._hideGridLayer ? `<canvas id="loc-scene-canvas-${l.id}" width="640" height="360" class="absolute inset-0 w-full h-full object-cover pointer-events-none"></canvas>` : ''}
-                  ${!l.isGenerating && !l.isGenerating360 && l.panorama360DataUrl ? `<button type="button" onclick="toggleLocation360Preview('${l.id}')" class="absolute top-2 right-2 z-10 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/90 border ${l._preview360 ? 'border-emerald-400/70 text-emerald-200' : 'border-sky-400/70 text-sky-200'} text-[10px] font-semibold backdrop-blur transition">${l._preview360 ? tr('🖼️ กลับดูภาพหลัก', '🖼️ Hero View') : tr('🌐 ดูภาพ 360°', '🌐 View 360°')}</button>` : ''}
-                  ${!l.isGenerating && !l.isGenerating360 && !(l._preview360 && l.panorama360DataUrl) ? `
+                  ${!isLocBusy && locView === 'hero' && !l._hideGridLayer ? `<canvas id="loc-scene-canvas-${l.id}" width="640" height="360" class="absolute inset-0 w-full h-full object-cover pointer-events-none"></canvas>` : ''}
+                  ${!isLocBusy && (l.multiSuiteDataUrl || l.panorama360DataUrl) ? `
+                    <div class="absolute top-2 right-2 z-10 flex items-center gap-1">
+                      ${locView !== 'hero' ? `<button type="button" onclick="setLocationPreviewMode('${l.id}','hero')" class="px-2 py-1 rounded-full bg-black/75 hover:bg-black/90 border border-zinc-500/70 text-zinc-100 text-[10px] font-semibold backdrop-blur transition">${tr('🖼️ ภาพหลัก', '🖼️ Hero')}</button>` : ''}
+                      ${l.multiSuiteDataUrl && locView !== 'suite' ? `<button type="button" onclick="setLocationPreviewMode('${l.id}','suite')" class="px-2 py-1 rounded-full bg-black/75 hover:bg-black/90 border border-violet-400/70 text-violet-200 text-[10px] font-semibold backdrop-blur transition">${tr('🎞️ ภาพชุด', '🎞️ Set')}</button>` : ''}
+                      ${l.panorama360DataUrl && locView !== '360' ? `<button type="button" onclick="setLocationPreviewMode('${l.id}','360')" class="px-2 py-1 rounded-full bg-black/75 hover:bg-black/90 border border-sky-400/70 text-sky-200 text-[10px] font-semibold backdrop-blur transition">${tr('🌐 ดู 360°', '🌐 360°')}</button>` : ''}
+                    </div>` : ''}
+                  ${!isLocBusy && locView === 'hero' ? `
                     <div class="absolute bottom-2 right-2 z-10 flex items-center gap-1.5">
                       ${!l._hideGridLayer ? `<button type="button" onclick="toggleLocationGridTuner('${l.id}')" class="px-2 py-1 rounded-full bg-black/75 hover:bg-black/90 border ${l._editLocGrid ? 'border-amber-400 text-amber-200 font-bold' : 'border-zinc-600 text-zinc-200'} text-[10px] backdrop-blur transition" title="${tr('ปรับจุดรวมสายตาและระยะกริดให้ทาบตรงรูป', 'Tune grid perspective over photo')}">🎯 ${tr('จูนกริด', 'Tune')}</button>` : ''}
                       <button type="button" onclick="toggleLocationGridLayer('${l.id}')" class="px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/90 border ${l._hideGridLayer ? 'border-zinc-600 text-zinc-300' : 'border-cyan-400/70 text-cyan-200'} text-[10px] font-semibold backdrop-blur transition">${l._hideGridLayer ? '👁️ Show Layer' : '🙈 Hide Layer'}</button>
                     </div>` : ''}
                 </div>
-                ${!(l._preview360 && l.panorama360DataUrl) ? renderLocationGridTunerHtml(l) : ''}
+                ${locView === 'hero' ? renderLocationGridTunerHtml(l) : ''}
                 <div class="p-3.5 space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <div class="text-sm font-semibold text-white truncate">📍 ${esc(l.name)}${l.panorama360DataUrl ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-normal">🌐 360°</span>' : ''}</div>
+                    <div class="text-sm font-semibold text-white truncate">📍 ${esc(l.name)}${l.multiSuiteDataUrl ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-500/40 font-normal">🎞️ ชุด 6 มุม</span>' : ''}${l.panorama360DataUrl ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-normal">🌐 360°</span>' : ''}</div>
                     <div class="flex items-center gap-1.5 shrink-0">
                       ${l.imageDataUrl ? `<button type="button" ${l.isAnalyzingScene?'disabled':''} onclick="analyzeLocationScene3dWithAI('${l.id}')" class="px-2 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-[10px] text-cyan-300 disabled:opacity-50 transition">${l.isAnalyzingScene ? '⏳...' : tr('📐 สกัดโครงฉาก 3D', '📐 Scene Grid')}</button>` : ''}
                       <button type="button" onclick="toggleAssetAiCmdPeek('location','${l.id}')" class="px-2 py-0.5 rounded-full ${l._showAiCmd ? 'bg-violet-500/25 border-violet-400 text-violet-200 font-semibold' : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-violet-300'} border text-[10px] transition" title="${tr('ดูคำสั่ง Prompt และค่าโครงฉาก 3D ที่จะส่งให้ Gemini', 'Inspect exact Gemini AI command & 3D scene data')}">🤖 ${tr('เช็กคำสั่ง AI', 'AI Cmd')}</button>
@@ -4081,11 +4227,16 @@ Scene Action (visuals only, do NOT render any text or subtitles): ${cleanAction}
                   <textarea rows="2" oninput="editAssetDesc('location','${l.id}',this.value)" class="w-full bg-[#09090c] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 resize-none">${esc(l.description)}</textarea>
                   ${renderCardModelSelect(l.modelOverride || '', `setAssetModel('location','${l.id}',this.value)`)}
                   <div class="flex gap-2">
-                    <button ${l.isGenerating||l.isGenerating360?'disabled':''} onclick="generateLocation('${l.id}')" class="flex-1 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 disabled:opacity-50">✨ ${l.imageDataUrl ? tr('เจนฉากใหม่', 'Regenerate') : tr('สร้างภาพฉาก', 'Generate Location')}</button>
+                    <button ${isLocBusy?'disabled':''} onclick="generateLocation('${l.id}')" class="flex-1 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 disabled:opacity-50">✨ ${l.imageDataUrl ? tr('เจนฉากใหม่', 'Regenerate') : tr('สร้างภาพฉาก', 'Generate Location')}</button>
                     <label class="px-3.5 py-2 rounded-full bg-zinc-800 text-zinc-200 text-xs cursor-pointer">${tr('📷 อัปโหลด', '📷 Upload')}<input type="file" accept="image/*" class="hidden" onchange="uploadAssetPhoto('location','${l.id}',event)" /></label>
                   </div>
                   <div class="flex items-center gap-2">
-                    <button ${l.isGenerating||l.isGenerating360?'disabled':''} onclick="generateLocation360Panorama('${l.id}')" class="flex-1 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[11px] font-semibold disabled:opacity-50 transition">🌐 ${l.panorama360DataUrl ? tr('เจนพาโน 360° ใหม่', 'Regen 360°') : tr('สร้างพาโน 360° (ไกด์หมุนใน 3D)', 'Generate 360° Guide')}</button>
+                    <button ${isLocBusy?'disabled':''} onclick="generateLocationSuite('${l.id}')" class="flex-1 py-1.5 rounded-full bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/55 text-violet-200 text-[11px] font-semibold disabled:opacity-50 transition">🎞️ ${l.multiSuiteDataUrl ? tr('เจนภาพชุด 6 มุมใหม่', 'Regen 6-Angle Set') : tr('สร้างภาพชุด (4–6 มุม)', 'Generate Image Set (4–6)')}</button>
+                    <label class="px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-700 hover:border-violet-400/50 text-zinc-200 text-[11px] cursor-pointer">📤 ${tr('ภาพชุด', 'Set')}<input type="file" accept="image/*" class="hidden" onchange="uploadLocationSuitePhoto('${l.id}',event)" /></label>
+                    ${l.multiSuiteDataUrl ? `<button type="button" onclick="removeLocationSuite('${l.id}')" title="${tr('ลบภาพชุด', 'Remove Image Set')}" class="px-2 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 hover:text-rose-400">✕</button>` : ''}
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button ${isLocBusy?'disabled':''} onclick="generateLocation360Panorama('${l.id}')" class="flex-1 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[11px] font-semibold disabled:opacity-50 transition">🌐 ${l.panorama360DataUrl ? tr('เจนพาโน 360° ใหม่', 'Regen 360°') : tr('สร้างพาโน 360° (ไกด์หมุนใน 3D)', 'Generate 360° Guide')}</button>
                     <label class="px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-700 hover:border-cyan-400/50 text-zinc-200 text-[11px] cursor-pointer">📤 360°<input type="file" accept="image/*" class="hidden" onchange="uploadLocation360Photo('${l.id}',event)" /></label>
                     ${l.panorama360DataUrl ? `<button type="button" onclick="removeLocation360Panorama('${l.id}')" title="${tr('ลบภาพ 360°', 'Remove 360°')}" class="px-2 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-400 hover:text-rose-400">✕</button>` : ''}
                   </div>
@@ -7320,7 +7471,10 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
     function getAssetAiCmdMode(kind, item) {
       if (kind !== 'location' || !item) return 'main';
       if (item._aiCmdTab) return item._aiCmdTab;
-      return item._preview360 ? '360' : 'main';
+      const pv = getLocationPreviewMode(item);
+      if (pv === '360') return '360';
+      if (pv === 'suite') return 'suite';
+      return 'main';
     }
 
     function setAssetAiCmdMode(kind, id, mode) {
@@ -7379,6 +7533,7 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       if (!item) return;
       const mode = getAssetAiCmdMode(kind, item);
       if (kind === 'location' && mode === '360') item.custom360Prompt = val;
+      else if (kind === 'location' && mode === 'suite') item.customSuitePrompt = val;
       else item.customFinalPrompt = val;
       const badge = document.getElementById(`asset-aicmd-custom-${kind}-${id}`);
       const resetBtn = document.getElementById(`asset-aicmd-reset-${kind}-${id}`);
@@ -7393,6 +7548,7 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       if (!item) return;
       const mode = getAssetAiCmdMode(kind, item);
       if (kind === 'location' && mode === '360') item.custom360Prompt = '';
+      else if (kind === 'location' && mode === 'suite') item.customSuitePrompt = '';
       else item.customFinalPrompt = '';
       dbPutProject(p);
       render();
@@ -7455,7 +7611,11 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       const mode = getAssetAiCmdMode(kind, item);
       const model = item.modelOverride || activeImageModel();
       const promptBody = buildAssetActualPrompt(proj, kind, item, mode);
-      const customLabel = (kind === 'location' && mode === '360') ? (item.custom360Prompt ? ' [✏️ กำหนดเอง]' : '') : (item.customFinalPrompt ? ' [✏️ กำหนดเอง]' : '');
+      const customLabel = (kind === 'location' && mode === '360')
+        ? (item.custom360Prompt ? ' [✏️ กำหนดเอง]' : '')
+        : (kind === 'location' && mode === 'suite')
+        ? (item.customSuitePrompt ? ' [✏️ กำหนดเอง]' : '')
+        : (item.customFinalPrompt ? ' [✏️ กำหนดเอง]' : '');
       return `MODEL: ${model}${customLabel}\n${promptBody}`;
     }
 
@@ -7466,12 +7626,15 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       const promptVal = buildAssetActualPrompt(proj, kind, item, mode);
       const hasCustom = kind === 'location' && mode === '360'
         ? Boolean((item.custom360Prompt || '').trim())
+        : (kind === 'location' && mode === 'suite')
+        ? Boolean((item.customSuitePrompt || '').trim())
         : Boolean((item.customFinalPrompt || '').trim());
 
       const modeSwitchHtml = kind === 'location' ? `
         <div class="flex items-center gap-1 bg-black/50 p-0.5 rounded-lg border border-zinc-800">
-          <button type="button" onclick="setAssetAiCmdMode('location','${item.id}','main')" class="flex-1 py-1 px-2 rounded-md text-[10px] font-medium transition ${mode === 'main' ? 'bg-violet-500/30 text-violet-100 border border-violet-400/50' : 'text-zinc-400 hover:text-zinc-200'}">🖼️ คำสั่งภาพฉากหลัก</button>
-          <button type="button" onclick="setAssetAiCmdMode('location','${item.id}','360')" class="flex-1 py-1 px-2 rounded-md text-[10px] font-medium transition ${mode === '360' ? 'bg-cyan-500/30 text-cyan-100 border border-cyan-400/50' : 'text-zinc-400 hover:text-zinc-200'}">🌐 คำสั่งพาโน 360°</button>
+          <button type="button" onclick="setAssetAiCmdMode('location','${item.id}','main')" class="flex-1 py-1 px-1.5 rounded-md text-[10px] font-medium transition ${mode === 'main' ? 'bg-violet-500/30 text-violet-100 border border-violet-400/50' : 'text-zinc-400 hover:text-zinc-200'}">🖼️ ฉากหลัก</button>
+          <button type="button" onclick="setAssetAiCmdMode('location','${item.id}','suite')" class="flex-1 py-1 px-1.5 rounded-md text-[10px] font-medium transition ${mode === 'suite' ? 'bg-fuchsia-500/30 text-fuchsia-100 border border-fuchsia-400/50' : 'text-zinc-400 hover:text-zinc-200'}">🎞️ ภาพชุด (6 มุม)</button>
+          <button type="button" onclick="setAssetAiCmdMode('location','${item.id}','360')" class="flex-1 py-1 px-1.5 rounded-md text-[10px] font-medium transition ${mode === '360' ? 'bg-cyan-500/30 text-cyan-100 border border-cyan-400/50' : 'text-zinc-400 hover:text-zinc-200'}">🌐 พาโน 360°</button>
         </div>` : '';
 
       let data3dHtml = '';
@@ -7812,9 +7975,9 @@ Inspect IMAGE 1 closely and output ONLY valid JSON:
       if (step === 'assets') {
         (proj.locations || []).forEach(l => {
           const pc = document.getElementById('loc-pano-canvas-' + l.id);
-          if (pc && l._preview360 && l.panorama360DataUrl) mountLocation360Viewer(pc, l);
+          if (pc && getLocationPreviewMode(l) === '360' && l.panorama360DataUrl) mountLocation360Viewer(pc, l);
           const lc = document.getElementById('loc-scene-canvas-' + l.id);
-          if (lc && !l._hideGridLayer) drawLocationSceneThumbnail(lc, l, true);
+          if (lc && getLocationPreviewMode(l) === 'hero' && !l._hideGridLayer) drawLocationSceneThumbnail(lc, l, true);
         });
         (proj.props || []).forEach(pr => {
           const c = document.getElementById('prop-mesh-canvas-' + pr.id);
@@ -11647,7 +11810,7 @@ Return ONLY valid JSON:
       // Clear any stale transient spinner flags that may have been persisted across reloads
       projects.forEach(p => {
         (p.characters || []).forEach(c => { c.isGenerating = false; });
-        (p.locations || []).forEach(l => { l.isGenerating = false; l.isGenerating360 = false; l.isAnalyzingScene = false; });
+        (p.locations || []).forEach(l => { l.isGenerating = false; l.isGenerating360 = false; l.isGeneratingSuite = false; l.isAnalyzingScene = false; });
         (p.props || []).forEach(pr => { pr.isGenerating = false; pr.isAnalyzingMesh = false; });
         (p.shots || []).forEach(s => { s.isGenerating = false; s.isTranslating = false; });
       });
